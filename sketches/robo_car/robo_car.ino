@@ -33,7 +33,7 @@ struct Settings {
   int turnbias;   // ms added to RIGHT turn steps (negative = shorter) so left and right steps match
   int watchdog;   // s without hearing anything before the car stops itself (0 = off)
 };
-#define FW_VERSION "1.2.0"   // firmware release (semantic versioning); MAGIC below is the settings layout
+#define FW_VERSION "1.2.1"   // firmware release (semantic versioning); MAGIC below is the settings layout
 const byte MAGIC = 0x5F;  // 0x5F: added watchdog (2026-12-05)
 // Defaults include the tuning done on 2026-12-04 (speed 130, stop 32 ...)
 const Settings DEFAULTS = {MAGIC, 130, 90, 100, 60, 32, 55, 20, 180, 300,
@@ -500,15 +500,21 @@ void resetBoard() {
 }
 
 int readAdc() { ADCSRA |= _BV(ADSC); while (ADCSRA & _BV(ADSC)) {} return ADC; }
+// Switching the ADC reference makes the AREF capacitor charge or discharge; readings taken before it settles
+// are wrong (1.2.0 read ~105 C for this reason). Wait, throw away the first readings, then average.
+long settledAdc(byte admux) {
+  ADMUX = admux;
+  delay(20);
+  for (int i = 0; i < 4; i++) readAdc();
+  long sum = 0;
+  for (int i = 0; i < 8; i++) sum += readAdc();
+  return sum / 8;
+}
 int chipTempC() {          // built-in sensor, uncalibrated (about +-10 C): use for trends
-  ADMUX = _BV(REFS1) | _BV(REFS0) | _BV(MUX3);   // 1.1 V reference, channel 8
-  delay(3); readAdc();
-  return (int)((readAdc() - 324.31) / 1.22);
+  return (int)((settledAdc(_BV(REFS1) | _BV(REFS0) | _BV(MUX3)) - 324.31) / 1.22);   // 1.1 V reference, channel 8
 }
 long supplyMv() {          // 5 V rail, measured against the 1.1 V internal reference
-  ADMUX = _BV(REFS0) | _BV(MUX3) | _BV(MUX2) | _BV(MUX1);
-  delay(3); readAdc();
-  return 1125300L / readAdc();
+  return 1125300L / settledAdc(_BV(REFS0) | _BV(MUX3) | _BV(MUX2) | _BV(MUX1));
 }
 int freeRam() { extern int __heap_start, *__brkval; int v; return (int)&v - (__brkval == 0 ? (int)&__heap_start : (int)__brkval); }
 

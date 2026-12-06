@@ -8,7 +8,7 @@
 | Revision | D |
 | Date | 2026-12-05 |
 | Status | Released for v1.2.0, pending owner sign-off |
-| Applies to | Rover firmware 1.2.0 (settings layout `0x5F`), phone page 1.2.0, helper 1.0.0 |
+| Applies to | Rover firmware 1.2.1 (settings layout `0x5F`), phone page 1.2.0, helper 1.0.0 |
 | Prepared by | S. Puscau, with Claude (AI-assisted) |
 | Approved by | Pending |
 
@@ -241,7 +241,7 @@ A change to the settings layout requires a new `MAGIC` value, which resets setti
 
 | Field | Units | Meaning |
 |---|---|---|
-| temp | °C | Chip's built-in sensor, uncalibrated (about ±10 °C); for trends only |
+| temp | °C | Chip's built-in sensor, uncalibrated (about ±10 °C); for trends only. Each report takes about 45 ms (reference settling) |
 | vcc | mV | 5 V rail measured against the 1.1 V internal reference (not the battery) |
 | loop | Hz | Main loop passes per second over the last 2 s |
 | ram | bytes | Free memory between the heap and the stack (2048 total) |

@@ -3,6 +3,13 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## Firmware 1.2.1 (2026-12-05)
+
+- Fix: chip temperature read about −105 °C on every report after the first. Switching the ADC reference
+  needs the AREF capacitor to settle; 1.2.0 waited 3 ms. Now waits 20 ms, discards 4 readings, averages 8.
+  Verified: steady 28–29 °C and 5.19–5.21 V over repeated reports. Page 1.2.0 and helper 1.0.0 unchanged.
+- Measured: free memory 558 bytes idle, 486 bytes at the deepest point (during a scan).
+
 ## 1.2.0 (2026-12-05)
 
 | Part | Version |

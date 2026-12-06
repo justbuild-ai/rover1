@@ -17,7 +17,7 @@ vision-language-action (VLA) command and control.
 ## 2. Requirements verification matrix (RVM)
 
 Methods: **I** inspection, **A** analysis, **D** demonstration, **T** test. Test IDs refer to section 5.
-Baseline: release 1.2.0 (firmware 1.2.0, page 1.2.0, helper 1.0.0).
+Baseline: release 1.2.1 (firmware 1.2.1, page 1.2.0, helper 1.0.0).
 
 | ID | Requirement | Rationale | Method | Verification event | Success criteria | Result | Status |
 |---|---|---|---|---|---|---|---|
@@ -88,6 +88,7 @@ Tests run on the rover on 2026-12-05 (tiles and carpet, indoor).
 - The status stream is a toggle; a second client connecting switched it off, freezing the display.
 - The sensor mount was 13° off after it came loose; found by the wall test, fixed mechanically.
 - A forward refusal was overwritten by "step done" when the step's time ran out, so operator, page and model were told the step succeeded. Found by T3; fixed in firmware 1.0.1 (refuse before moving, end the step, report `REFUSED`).
+- The chip temperature read about −105 °C on every report after the first: the ADC reference was switched without letting it settle. Spotted by the owner on the phone; reproduced over USB, fixed in firmware 1.2.1. The single-reading bench test had missed it because it never switched back and forth.
 
 ## 6. Known limits and risks
 
