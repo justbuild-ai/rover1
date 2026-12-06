@@ -7,7 +7,7 @@ the questions that matter in space, defense and autonomy programs. How do you le
 physical system without trusting it? What should stay deterministic on board? What happens when the link drops
 or is delayed? How do you document and verify interfaces so someone else can pick the system up?
 
-<img src="docs/images/ROVER1-Surface-View.png" width="360" alt="ROVER1 phone page: simulated garden view built from live sensor readings, with left, ahead and right distances">
+![ROVER1 phone page: simulated garden view built from live sensor readings](docs/images/ROVER1-Surface-View.png)
 
 *The phone page. The garden scene is drawn from live sensor readings; the numbers are distances in cm.*
 
