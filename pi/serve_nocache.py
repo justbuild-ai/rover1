@@ -22,6 +22,7 @@ LATEST = {"image": None, "t": 0.0, "see": None, "see_t": 0.0}   # newest camera 
 VETO_MAX_AGE_S = 8          # Eye page "every 4 s" plus ~2 s of model time gives a new answer about every 6 s
 VETO_CENTER = (0.3, 0.7)    # object box centre within this horizontal band = in the rover's path
 VETO_LOW = 0.65             # object box bottom below this fraction of the picture height = close
+VETO_MIN_CONF = 0.60        # only confident detections can veto (weak guesses like "suitcase" for a white box can't)
 
 def camera_veto():
     s, age = LATEST["see"], time.time() - LATEST["see_t"]
@@ -31,7 +32,7 @@ def camera_veto():
         return True, f"camera says the path is not clear ({s.get('ahead', '')[:60]})", int(age * 1000)
     for o in s.get("objects") or []:
         x1, y1, x2, y2 = o["box"]
-        if VETO_CENTER[0] <= (x1 + x2) / 2 <= VETO_CENTER[1] and y2 >= VETO_LOW:
+        if o.get("conf", 0) >= VETO_MIN_CONF and VETO_CENTER[0] <= (x1 + x2) / 2 <= VETO_CENTER[1] and y2 >= VETO_LOW:
             return True, f"camera sees a {o['label']} close ahead", int(age * 1000)
     return False, "camera sees the way clear", int(age * 1000)
 
