@@ -56,6 +56,11 @@ Safety is layered, and the model is never trusted alone:
 - `docs/RoboCar-EICD.md`: the exact command and status formats, settings and limits
 - `docs/RoboCar-Wiring-Schematic.md`: pins and wiring
 
+## Credits
+
+The car is ELEGOO's Smart Robot Car Kit V3.0 Plus, built around an Arduino UNO R3 design. Every manufacturer and
+tool is credited in `RoboCar-Credits.md`. This is an independent project, not affiliated with any of them.
+
 ## Known limits
 
 Open-loop motors (no wheel encoders): distances are about ±20%, and positions in the Surface view are estimates that drift.
