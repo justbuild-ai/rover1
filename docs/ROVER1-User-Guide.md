@@ -53,7 +53,7 @@ Only Chrome can use Bluetooth from a web page. DuckDuckGo, Samsung Internet and 
 
 ### Reading the screen
 
-<img src="../web/ROVER1-Full-Page.png" width="300" alt="The whole phone page: views, modes, drive pad, speed, plain-English box, versions">
+![The whole phone page: views, modes, drive pad, speed, plain-English box, versions](../web/ROVER1-Full-Page.png)
 
 | Element | Meaning |
 |---|---|
@@ -92,7 +92,7 @@ than one entry the page shows a picker under the header.
 
 ### Telemetry
 
-<img src="../web/ROVER1-Telemetry.png" width="300" alt="Telemetry panel: link, rover board, board health, sensors, motors">
+![Telemetry panel: link, rover board, board health, sensors, motors](../web/ROVER1-Telemetry.png)
 
 Tap **Telemetry** (next to the mission clock) for everything the boards report, updated 4 times a second:
 
@@ -120,7 +120,7 @@ the rover). Off every time the page loads.
 
 ### Plain-English commands (optional)
 
-<img src="../web/ROVER1-Plan-Goal.png" width="360" alt="Plain-English box with Plan (open loop) and Goal (closed loop)">
+![Plain-English box with Plan (open loop) and Goal (closed loop)](../web/ROVER1-Plan-Goal.png)
 
 The box at the bottom ("Tell the rover what to do") sends your sentence to the offline model (Ollama on your own computer).
 Nothing goes to the internet. It answers in about 2 seconds with a plan, shown as tags:
