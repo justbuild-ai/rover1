@@ -117,7 +117,7 @@ step. The planning constants derived from these numbers are in the EICD, appendi
 ## 8. Edge deployment
 
 **Today (home set-up):** only the safety layer runs on the vehicle. The model runs on a Mac mini and the page
-server on a Raspberry Pi, both reached over the home network (`docs/ROVER1-Build-Environment.md`). If the
+server on a Raspberry Pi 5, both reached over the home network (`docs/ROVER1-Build-Environment.md`). If the
 network fails, the rover stops safely, but it can no longer plan.
 
 **In the field** the planner, its memory and the safety checks must ride on the vehicle, because there is no
@@ -138,6 +138,9 @@ home network and links can be slow, intermittent or absent.
 | Raspberry Pi 5 + AI HAT+ (Hailo-8, 26 TOPS) | Pi 5 4 GB $110 + HAT $110 | Camera object detection on the accelerator; small language models (1–3B) slowly on the Pi's processor | The Hailo-8 does not run language models |
 | Raspberry Pi 5 + AI HAT+ 2 (Hailo-10H, 8 GB) | Pi 5 4 GB $110 + HAT $130 | Vision, and language or vision-language models up to about 6B on the accelerator | Early reviews found the Pi's own processor often as fast for language models |
 | NVIDIA Jetson Orin Nano Super developer kit | $399 (launched at $249) | 3–8B language models and vision on one board | A common starting point for on-vehicle generative AI |
+
+The Pi 5 used here as the page server has 16 GB of memory, enough to hold an 8B model, but its processor runs one
+only slowly; it is a stepping stone for edge tests, not a field computer.
 
 Retrieval (RAG) is memory, not learning: the model looks up relevant past information before it answers, but
 does not change. Learning from experience means training on the saved telemetry logs, which is a separate,

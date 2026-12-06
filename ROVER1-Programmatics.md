@@ -65,7 +65,7 @@ direct Bluetooth from the phone (trade study in `docs/ROVER1-Systems-Engineering
 | Gemma, run locally with Ollama | Planner inside the product | Turns plain English into rover plans; offline, no per-use cost |
 | Laptop (Mac) | Development, firmware uploads | Owned |
 | Small desktop computer (Mac) | Runs the offline model | Owned |
-| Raspberry Pi | Serves the phone page and the helper | Owned; already running other home services |
+| Raspberry Pi 5 (16 GB memory, 512 GB microSD) | Serves the phone page and the helper | Owned; already running other home services |
 | Android phone | Operator console (Chrome, Web Bluetooth) | Owned |
 | Free software | arduino-cli, KiCad, Python, Ollama | No licence cost |
 

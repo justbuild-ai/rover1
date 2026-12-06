@@ -28,6 +28,8 @@ Firmware size for 1.2.1: 45% of flash, 67% of RAM (static); 486 bytes free at th
 
 | Item | Version | Notes |
 |---|---|---|
+| Board | Raspberry Pi 5, 16 GB memory | Reference set-up; the page server and helper are light, so any Pi or computer with Python 3 works |
+| Storage | 512 GB microSD card | ROVER1 needs well under 1 GB; the card is shared with other home services |
 | OS | Debian 12 (bookworm), 64-bit ARM | Raspberry Pi OS |
 | Python | 3.11.2 | Standard library only; no packages to install |
 | Service | systemd unit `pi/robocar-web.service` | Replace `YOUR_USER`; settings in `pi/robocar.env` |
@@ -49,11 +51,11 @@ changes plan quality, not safety.
 |---|---|---|
 | Rover firmware, safety reflexes, watchdogs | The rover's UNO board | No |
 | Phone page (operator console) | Phone, Chrome | Bluetooth to the rover; Wi-Fi only to load the page and for plain-English commands |
-| Page server and safety-checking helper | Raspberry Pi | Home network |
+| Page server and safety-checking helper | Raspberry Pi 5 (16 GB) | Home network |
 | Offline model (Gemma, via Ollama) | Mac mini | Home network |
 
-No external storage is used. The Pi has a USB hard drive (Seagate) for other projects' backups; ROVER1 does
-not read or write it. Telemetry logs are saved on the phone as CSV files.
+No external storage is used. The Pi has an 8 TB USB hard drive (Seagate) for other projects' backups; ROVER1
+does not read or write it. Telemetry logs are saved on the phone as CSV files.
 
 This set-up depends on the home network and two always-on computers, so it does not work in the field as is.
 Moving the model, memory and checks onto the vehicle (edge deployment) is covered in
