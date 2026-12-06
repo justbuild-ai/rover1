@@ -7,11 +7,13 @@ the questions that matter in space, defense and autonomy programs. How do you le
 physical system without trusting it? What should stay deterministic on board? What happens when the link drops
 or is delayed? How do you document and verify interfaces so someone else can pick the system up?
 
-| Surface view | Radar view | Full page |
-|---|---|---|
-| ![Garden scene drawn from live sensor readings](web/ROVER1-Surface-View.png) | ![Radar sweep of sensor echoes with distance rings](web/ROVER1-Radar-View.png) | ![The whole phone page: views, modes, drive pad, speed, plain-English plans, versions](web/ROVER1-Full-Page.png) |
+| Surface view | Radar view |
+|---|---|
+| ![Garden scene drawn from live sensor readings](web/ROVER1-Surface-View.png) | ![Radar sweep of sensor echoes with distance rings](web/ROVER1-Radar-View.png) |
+| **Full page** | **Telemetry** |
+| ![The whole phone page: views, modes, drive pad, speed, plain-English plans, versions](web/ROVER1-Full-Page.png) | ![Live telemetry: link, rover board, board health, sensors, motors](web/ROVER1-Telemetry.png) |
 
-*The phone page. Both views are drawn from live sensor readings; the numbers are distances in cm.*
+*The phone page. Both views are drawn from live sensor readings; Telemetry shows everything the boards report.*
 
 ## What it does today
 
