@@ -2,6 +2,7 @@
 
 This project is an independent learning prototype. It is not affiliated with, sponsored or endorsed by any of
 the companies below. All product names and trademarks belong to their owners.
+This project's own code, docs and art are MIT licensed (see `LICENSE`); the parts listed below keep their makers' terms.
 
 ## Hardware
 

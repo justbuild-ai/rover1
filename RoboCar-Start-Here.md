@@ -60,6 +60,7 @@ Safety is layered, and the model is never trusted alone:
 
 The car is ELEGOO's Smart Robot Car Kit V3.0 Plus, built around an Arduino UNO R3 design. Every manufacturer and
 tool is credited in `RoboCar-Credits.md`. This is an independent project, not affiliated with any of them.
+License: MIT (`LICENSE`), copyright justbuild-ai.
 
 ## Known limits
 
