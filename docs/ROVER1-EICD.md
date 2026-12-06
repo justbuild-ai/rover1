@@ -36,7 +36,7 @@ verifying the system.
 | AD1 | ELEGOO Smart Robot Car Kit V3.0 Plus manual and shield documentation (from ELEGOO) | Wiring and module data |
 | AD2 | `docs/ROVER1-Wiring-Schematic.md`, `kicad/robo-car-reference/` | Pin map and interconnect schematic |
 | AD3 | `docs/ROVER1-User-Guide.md` | Operator procedures |
-| AD4 | `docs/ROVER1-Systems-Engineering-Notes.md` | Requirements (R1 to R9) and test records (T1 to T8) |
+| AD4 | `docs/ROVER1-Systems-Engineering-Notes.md` | Requirements verification matrix (R1 to R11) and test records (T1 to T8) |
 | AD5 | `ROVER1-Changelog.md` | Release contents and part versions |
 | AD6 | Bluetooth Core Specification (GATT), W3C Web Bluetooth | BLE behaviour of the link |
 

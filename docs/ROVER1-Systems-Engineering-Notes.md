@@ -14,19 +14,24 @@ vision-language-action (VLA) command and control.
 - Everything runs locally (no cloud model, no internet dependency during operation).
 - One step at a time: each change is tested on the rover before the next.
 
-## 2. Requirements
+## 2. Requirements verification matrix (RVM)
 
-| ID | Requirement | Verified by |
-|---|---|---|
-| R1 | The rover shall refuse to drive forward into an obstacle closer than 15 cm, regardless of the command source | Test T3 |
-| R2 | The rover shall stop by itself within 3 s if it hears nothing from the operator while moving | Test T4 |
-| R3 | Only whitelisted commands with values inside firmware ranges shall reach the rover from the model | Inspection of `pi/robo_llm.py`, test T6 |
-| R4 | The operator shall be able to stop the rover at any time with one control | Test T1 |
-| R5 | Plain-English requests shall be turned into a visible plan before anything runs | Test T6 |
-| R6 | The operator display shall show what the sensor sees, in near real time | Test T7 |
-| R7 | The display shall show estimated motion in every mode, and label it as an estimate | Test T8 |
-| R8 | Distance and turn commands shall be calibrated against measurements | Tests T2, T5 |
-| R9 | All interfaces shall be documented so another person can rebuild and operate the system | `docs/ROVER1-EICD.md` review |
+Methods: **I** inspection, **A** analysis, **D** demonstration, **T** test. Test IDs refer to section 5.
+Baseline: release 1.0.1 (firmware 1.0.1, page 1.0.1, helper 1.0.0).
+
+| ID | Requirement | Rationale | Method | Verification event | Success criteria | Result | Status |
+|---|---|---|---|---|---|---|---|
+| R1 | The rover shall refuse to drive forward when an obstacle is closer than 15 cm, regardless of the command source | Last line of defence that does not depend on the link or the model | T | T3 | No forward motion inside 15 cm; refusal reported | Refused at 10 cm from a door, `REFUSED forward: too close` | Verified |
+| R2 | The rover shall stop by itself within 3 s when it hears nothing from the operator while moving | No hardware link-loss signal; a lost or delayed link must not leave it driving | T | T4 | Stops ≤ 3 s after the last message; reports link lost | Stopped after ~3 s, `Link lost, stopped` (firmware 1.0.0 and 1.0.1) | Verified |
+| R3 | Only whitelisted commands with values inside firmware ranges shall reach the rover from the model | The model is untrusted | I, T | Code inspection of `pi/robo_llm.py`; T6 | Unknown commands rejected; values clamped | Unknown words rejected with a message; settings clamped | Verified |
+| R4 | The operator shall be able to stop the rover at any time with one control | Basic operator authority | T | T1 | Motion stops on one command in every mode | Pause stopped Explore and Follow (sent from a laptop). Phone STOP button used routinely, not separately recorded | Verified (laptop); phone button to record |
+| R5 | Plain-English requests shall be shown as a plan before anything runs | Operator stays in the loop | D, T | T6; page demonstration | Plan visible as steps; runs only on the operator's action or an explicit auto-run setting | Plans shown as tags; Run / Cancel; auto-run off by default | Verified |
+| R6 | The operator display shall show what the sensor sees in near real time | Situational awareness | T, D | T7; status stream at 4 Hz on the page | Readings within a few cm of a known target; display updates while driving | 65–66 cm read at 66 cm; radar dots and pins update in Explore | Verified |
+| R7 | The display shall show estimated motion in every mode and label it as an estimate | Honest display of an open-loop system | D | T8 | Rover and scene move with the real rover; label says estimate | Moves in Manual, Explore, Follow; label "Estimated from wheel speeds (drifts over time)" | Verified |
+| R8 | Distance and turn commands shall be calibrated against measurements | Plans in centimetres and degrees must mean something | T | T2, T5 | Distance within ±20%; 45° steps return near the start after 4 + 4 | 36 cm/s planning value (±20%); 4 left + 4 right within 9° | Verified |
+| R9 | Every refused or failed command shall be reported to the operator as such | Operator, page and model must not believe a refused step happened | T | T3 retest on firmware 1.0.1 | Refusal appears as `REFUSED`, not `step done` | Reported correctly on 1.0.1 (failed on 1.0.0, fixed) | Verified |
+| R10 | Each part shall report its version | Field issues must be traceable to a build | D | Page footer after connecting | Page, firmware and helper versions visible | "Page 1.0.x, Rover firmware 1.0.x, Helper 1.0.0" | Verified |
+| R11 | All interfaces shall be documented so another person can rebuild and operate the system | Hand-over and review | I | Review of `docs/ROVER1-EICD.md` rev C, wiring, build environment | Every interface in the register defined with formats, ranges, timing and errors | Documents complete; owner review pending | Pending sign-off |
 
 ## 3. Architecture
 
