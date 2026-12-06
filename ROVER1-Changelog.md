@@ -3,6 +3,10 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## Page 1.0.2 (2026-12-05)
+
+- Distance readings show their unit (cm). Firmware 1.0.1 and helper 1.0.0 unchanged.
+
 ## 1.0.1 (2026-12-05)
 
 | Part | Version |

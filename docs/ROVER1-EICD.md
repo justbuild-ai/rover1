@@ -8,7 +8,7 @@
 | Revision | C |
 | Date | 2026-12-05 |
 | Status | Released for v1.0.1, pending owner sign-off |
-| Applies to | Rover firmware 1.0.1 (settings layout `0x5F`), phone page 1.0.1, helper 1.0.0 |
+| Applies to | Rover firmware 1.0.1 (settings layout `0x5F`), phone page 1.0.2, helper 1.0.0 |
 | Prepared by | S. Puscau, with Claude (AI-assisted) |
 | Approved by | Pending |
 
