@@ -5,10 +5,10 @@
 | Field | Value |
 |---|---|
 | Document | ROVER1-ICD-001 |
-| Revision | C |
+| Revision | D |
 | Date | 2026-12-05 |
-| Status | Released for v1.0.1, pending owner sign-off |
-| Applies to | Rover firmware 1.0.1 (settings layout `0x5F`), phone page 1.1.0, helper 1.0.0 |
+| Status | Released for v1.2.0, pending owner sign-off |
+| Applies to | Rover firmware 1.2.0 (settings layout `0x5F`), phone page 1.2.0, helper 1.0.0 |
 | Prepared by | S. Puscau, with Claude (AI-assisted) |
 | Approved by | Pending |
 
@@ -19,6 +19,7 @@
 | A | 2026-12-05 | First issue, informal: power, pins, BLE, command protocol, settings (firmware layouts `0x5D` to `0x5F`) |
 | B | 2026-12-05 | Restructured as a formal ICD for release 1.0.0: document control, interface register, data dictionary, timing, error handling, HTTP interfaces, verification matrix. Corrected default values (turnms, trim, turnbias) and status line format (`pwm`) |
 | C | 2026-12-05 | Firmware 1.0.1: forward refusal checked before a step starts, ends the step and replies `REFUSED forward: too close` / `REFUSED forward: edge`; the event is no longer overwritten by `step done` |
+| D | 2026-12-05 | Firmware 1.2.0: hardware watchdog, `reset` and `diag` commands, `RESET` and `DIAG` lines |
 
 ## 1. Scope
 
@@ -138,6 +139,8 @@ Run time per the kit: about 2 hours.
 | `go`, `g`, `explore` | Enter EXPLORE | `MODE EXPLORE` |
 | `follow` | Enter FOLLOW | `MODE FOLLOW` |
 | `pause`, `p` | Stop motors, centre the sensor, PAUSED | `MODE PAUSED` |
+| `diag` | Board health report | `DIAG ...` line (see below) |
+| `reset` | Stop the motors and restart the chip; settings are kept | `OK resetting`, then the start-up lines |
 | `fwd` / `back` | One drive step of `move` ms (enters MANUAL) | `OK step forward` / `OK step back`, or `REFUSED forward: too close` / `REFUSED forward: edge` |
 | `left` / `right` | One spin step of `turnms` ms (right adds `turnbias`) | `OK step left` / `OK step right` |
 | `faster` / `slower` | `speed` ± 10, saved | `OK speed = N` |
@@ -188,7 +191,7 @@ Events (`last:`): `starting`, `cruising`, `following`, `looking for you`, `manua
 `paused by command`, `too close, won't drive forward`, `edge, won't drive forward`, `edge, not following`,
 `link lost, stopped`.
 
-Unsolicited lines: `FW <version>` at power-on; `REFUSED forward: <reason>` when a step is refused mid-way; `MODE <name>` on every mode change; `Blocked`, `Stuck`,
+Unsolicited lines: `FW <version>` and `RESET <cause>` at start-up; `DIAG ...` every 2 s while the status stream is on; `REFUSED forward: <reason>` when a step is refused mid-way; `MODE <name>` on every mode change; `Blocked`, `Stuck`,
 `Edge! (no floor ahead)` when the explorer starts an escape; `Link lost, stopped`.
 
 ### 7.7 Error handling
@@ -231,6 +234,24 @@ Unsolicited lines: `FW <version>` at power-on; `REFUSED forward: <reason>` when 
 
 A change to the settings layout requires a new `MAGIC` value, which resets settings to these defaults on the first boot.
 
+
+**Board health line (firmware 1.2.0)**
+
+`DIAG temp=<C> vcc=<mV> loop=<Hz> ram=<bytes> up=<s> clock=<MHz> reset: <cause>`
+
+| Field | Units | Meaning |
+|---|---|---|
+| temp | °C | Chip's built-in sensor, uncalibrated (about ±10 °C); for trends only |
+| vcc | mV | 5 V rail measured against the 1.1 V internal reference (not the battery) |
+| loop | Hz | Main loop passes per second over the last 2 s |
+| ram | bytes | Free memory between the heap and the stack (2048 total) |
+| up | s | Time since the last reset |
+| clock | MHz | CPU clock (16, fixed crystal) |
+| reset | text | `reset command`, `watchdog (code stopped responding)`, `brown-out (supply dipped)`, `power-on`, or `power-on or reset button` when the boot code has cleared the flags |
+
+**Hardware watchdog (firmware 1.2.0):** 1 s timeout, fed by the main loop and every wait. First timeout: an
+interrupt sets both motor enables to 0. Second timeout (1 s later): chip reset, reported as
+`watchdog (code stopped responding)`.
 ## 8. Timing
 
 | Item | Value | Source |

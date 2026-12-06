@@ -17,7 +17,7 @@ vision-language-action (VLA) command and control.
 ## 2. Requirements verification matrix (RVM)
 
 Methods: **I** inspection, **A** analysis, **D** demonstration, **T** test. Test IDs refer to section 5.
-Baseline: release 1.0.1 (firmware 1.0.1, page 1.0.1, helper 1.0.0).
+Baseline: release 1.2.0 (firmware 1.2.0, page 1.2.0, helper 1.0.0).
 
 | ID | Requirement | Rationale | Method | Verification event | Success criteria | Result | Status |
 |---|---|---|---|---|---|---|---|
@@ -31,6 +31,7 @@ Baseline: release 1.0.1 (firmware 1.0.1, page 1.0.1, helper 1.0.0).
 | R8 | Distance and turn commands shall be calibrated against measurements | Plans in centimetres and degrees must mean something | T | T2, T5 | Distance within ±20%; 45° steps return near the start after 4 + 4 | 36 cm/s planning value (±20%); 4 left + 4 right within 9° | Verified |
 | R9 | Every refused or failed command shall be reported to the operator as such | Operator, page and model must not believe a refused step happened | T | T3 retest on firmware 1.0.1 | Refusal appears as `REFUSED`, not `step done` | Reported correctly on 1.0.1 (failed on 1.0.0, fixed) | Verified |
 | R10 | Each part shall report its version | Field issues must be traceable to a build | D | Page footer after connecting | Page, firmware and helper versions visible | "Page 1.0.x, Rover firmware 1.0.x, Helper 1.0.0" | Verified |
+| R12 | If the rover's code stops responding, the motors shall stop within 2 s without operator action | The link-loss stop runs in the same code and would freeze with it | I, T | Code inspection of the watchdog; reset test on firmware 1.2.0 | Motors off on the first timeout; chip restarts; upload still works afterwards | Watchdog reset, restart and re-upload verified; forced-freeze test not yet run | Partially verified |
 | R11 | All interfaces shall be documented so another person can rebuild and operate the system | Hand-over and review | I | Review of `docs/ROVER1-EICD.md` rev C, wiring, build environment | Every interface in the register defined with formats, ranges, timing and errors | Documents complete; owner review pending | Pending sign-off |
 
 ## 3. Architecture
@@ -103,6 +104,7 @@ Tests run on the rover on 2026-12-05 (tiles and carpet, indoor).
 - Keep the safety-critical checks small and on the vehicle; let the clever parts be optional.
 - A test that measures against something known (a wall, a tape) finds problems that watching does not.
 - Every firmware change gets a smoke test before and after upload; two defects above came from one change.
+- Ask "what happens if the processor hangs?" early. The first safety layers all ran in the same code; the hardware watchdog (1.2.0) closed that gap.
 
 ## 8. Next
 

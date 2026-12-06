@@ -3,6 +3,23 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## 1.2.0 (2026-12-05)
+
+| Part | Version |
+|---|---|
+| Rover firmware | 1.2.0 |
+| Phone page | 1.2.0 |
+| Helper on the Pi | 1.0.0 (unchanged) |
+
+- Firmware: hardware watchdog. If the code stops responding for 1 s, an interrupt stops the motors; 1 s later
+  the chip resets. Before this, a firmware freeze would have left the motors running.
+- Firmware: `reset` command restarts the chip (motors stop, settings kept); `RESET <cause>` printed at start.
+- Firmware: `DIAG` board health line every 2 s while the status stream is on, and on `diag`: chip temperature
+  (approximate), 5 V supply, main loop rate, free memory, uptime, clock, last reset cause.
+- Page: Board health section and a two-tap Reset board button in Telemetry.
+- Verified on the rover: reset returns as 1.2.0 with settings kept, no reset loop; upload still works after a
+  watchdog reset; a 2.3 s scan does not trip the watchdog. Not yet verified: a forced freeze (needs a test build).
+
 ## Page 1.1.0 (2026-12-05)
 
 - Telemetry button next to the mission clock opens a live telemetry panel (updates 4 times a second): link
