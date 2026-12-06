@@ -57,6 +57,7 @@ Safety is layered, and the model is never trusted alone:
 - `docs/ROVER1-Wiring-Schematic.md`: pins and wiring
 - `docs/ROVER1-Build-Environment.md`: exact tool and library versions
 - `docs/ROVER1-Security-Notes.md`: what is exposed and how it is protected
+- `ROVER1-Issues-Log.md`: every defect found, its cause, fix and verification, and what is still open
 
 ## Credits
 

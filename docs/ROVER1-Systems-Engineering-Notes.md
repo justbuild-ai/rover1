@@ -82,7 +82,7 @@ Tests run on the rover on 2026-12-05 (tiles and carpet, indoor).
 | T7 | Sensor accuracy and aim against a wall at 26 in (66 cm) | Reads 65–66 cm; aim within 3° after correcting the mount |
 | T8 | Estimated motion in Explore and Follow on the display | Pass: rover and scene move with the real rover |
 
-**Defects found by testing, and fixed**
+**Defects found by testing, and fixed** (full register with root causes and verification: `ROVER1-Issues-Log.md`)
 - The watchdog could trigger falsely: a timestamp could land 1 ms in the future and the subtraction wrapped.
 - A heartbeat arriving during a slow command was glued onto it (`scanhb`), so the command was rejected.
 - The status stream is a toggle; a second client connecting switched it off, freezing the display.
