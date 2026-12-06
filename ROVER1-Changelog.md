@@ -3,7 +3,7 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
-## 1.0.1 (2026-12-05, firmware upload pending)
+## 1.0.1 (2026-12-05)
 
 | Part | Version |
 |---|---|

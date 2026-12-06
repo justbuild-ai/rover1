@@ -7,7 +7,7 @@
 | Document | ROVER1-ICD-001 |
 | Revision | C |
 | Date | 2026-12-05 |
-| Status | Released for v1.0.0, pending owner sign-off |
+| Status | Released for v1.0.1, pending owner sign-off |
 | Applies to | Rover firmware 1.0.1 (settings layout `0x5F`), phone page 1.0.1, helper 1.0.0 |
 | Prepared by | S. Puscau, with Claude (AI-assisted) |
 | Approved by | Pending |
@@ -298,7 +298,7 @@ Methods: **T** test, **I** inspection, **A** analysis, **D** demonstration. Test
 | IF-B service, characteristics, one client | T | Phone and laptop clients; second client refused | Verified |
 | IF-L commands and replies (7.2) | T | Command-by-command checks over USB and BLE | Verified |
 | Status line and data dictionary (7.3, 7.5) | T | Parsed by the page; values checked against a wall at 66 cm (T7) | Verified |
-| Forward refusal under 15 cm (7.7) | T | T3: stopped 12–14 cm from a door | Partial: stop verified on 1.0.0; reporting fix in 1.0.1, retest pending |
+| Forward refusal under 15 cm (7.7) | T | T3: refused at 10 cm from a door on firmware 1.0.1 | Verified |
 | Watchdog stop (7.7, 8) | T | T4 | Verified |
 | Turn and step timing (8) | T | T2, T5 | Verified |
 | HTTP helper API (10.1) | T | Health and plan requests from the page and command line | Verified |
@@ -308,7 +308,6 @@ Methods: **T** test, **I** inspection, **A** analysis, **D** demonstration. Test
 
 | ID | Item |
 |---|---|
-| OI-1 | Retest T3 on firmware 1.0.1: expect `REFUSED forward: too close` and no motion inside 15 cm |
 | OI-2 | Line tracker polarity on a real edge before enabling `edge` |
 | OI-3 | Bluetooth range measurement |
 

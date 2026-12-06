@@ -69,7 +69,7 @@ Tests run on the rover on 2026-12-05 (tiles and carpet, indoor).
 |---|---|---|
 | T1 | Pause command during Explore and Follow (sent from a laptop over Bluetooth) | Pass: stopped on command |
 | T2 | Speed against a tape measure at three speed settings | 130 ≈ 1.6 ft/s, 200 ≈ 1.9 ft/s, 255 ≈ 2.7 ft/s; planning value 36 cm/s |
-| T3 | Forward refusal: short steps toward a door from 30 cm | Partial pass: stopped 12–14 cm from the door (sensor read 12 cm), never touched it; but the refusal was reported as "step done" (fixed in firmware 1.0.1, retest pending) |
+| T3 | Forward refusal toward a door | Pass on firmware 1.0.1: at 10 cm, forward steps refused immediately (`REFUSED forward: too close`), backing away still allowed. On 1.0.0 the rover also stopped (12–14 cm, never touched) but reported "step done" |
 | T4 | Link-loss watchdog: start Explore, then send nothing | Pass: stopped after about 3 s, reported "link lost" |
 | T5 | Turn calibration with the sensor (wall-band method) | 45° per step; 4 left + 4 right returned within 9° |
 | T6 | Plain-English plans ("turn around", "drive 10 feet and do a 360") | Pass after adding deterministic expansion of distances and angles |
