@@ -3,6 +3,11 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## Page 1.3.0, helper 1.3.0, Eye page 0.5.0 (2026-12-06)
+- Control page views are now Sim (the simulated surface), Cam and Radar. Cam shows the camera phone's newest frame (about every 0.7 s) with the detector's labeled boxes and the model's line; it says when the camera has paused.
+- Helper: `POST /frame` and `GET /frame/latest` relay the newest frame in memory only (never written to disk). A text-only test log (`see_log.jsonl`, git-ignored) records each camera answer.
+- Eye page: back/front camera switch, sends a small frame for Cam, and 640 x 480 pictures for analysis. Reference detector moved to YOLO26 medium at 640 px (about 33 ms on the M4).
+
 ## Helper 1.2.0 and Eye page 0.2.0 (2026-12-06)
 - Optional object detector: if `ROBO_YOLO_URL` is set, the helper asks a YOLO service (YOLO26 nano, about 20 ms on an M4 Mac mini) for labeled boxes, passes the list to the offline model with the picture, and returns the boxes to the page.
 - Eye page draws the labeled boxes over the live camera view. The YOLO service is not part of this repository (Ultralytics is AGPL-3.0); the helper only calls it over HTTP.

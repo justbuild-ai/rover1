@@ -2,14 +2,18 @@
   GET  /ask/health  -> {"ok": true, "model": ...} when the Mac Mini's offline model answers
   POST /ask {"text": "..."} -> {"commands": [...], "reply": "...", "ms": n}
   POST /see {"image": "<JPEG base64>"} -> {"ahead", "clear", "suggest", "why", "ms"} (camera page, advisory only)
+  POST /frame {"image": "<JPEG base64>"} stores the latest camera frame in memory (never on disk)
+  GET  /frame/latest -> {"image", "age_ms", "see"} for the control page's Cam view
 The helper only suggests whitelisted commands (robo_llm.py); the phone runs them over Bluetooth."""
-import base64, json, sys, urllib.request
+import base64, json, sys, time, urllib.request
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import robo_llm
 
-VERSION = "1.2.0"   # helper release (semantic versioning)
+VERSION = "1.3.0"   # helper release (semantic versioning)
+
+LATEST = {"image": None, "t": 0.0, "see": None}   # newest camera frame and model answer, memory only
 
 class NoCache(SimpleHTTPRequestHandler):
     def end_headers(self):
@@ -25,6 +29,9 @@ class NoCache(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if self.path.startswith("/frame/latest"):
+            age = int((time.time() - LATEST["t"]) * 1000) if LATEST["t"] else None
+            return self.reply(200, {"image": LATEST["image"], "age_ms": age, "see": LATEST["see"]})
         if self.path != "/ask/health":
             return super().do_GET()
         try:
@@ -40,6 +47,8 @@ class NoCache(SimpleHTTPRequestHandler):
             return self.do_act()
         if self.path == "/see":
             return self.do_see()
+        if self.path == "/frame":
+            return self.do_frame()
         if self.path != "/ask":
             return self.reply(404, {"error": "not found"})
         try:
@@ -65,6 +74,20 @@ class NoCache(SimpleHTTPRequestHandler):
         except Exception:
             self.reply(200, {"action": "done", "why": "The offline model didn't answer, so the rover stops."})
 
+    def do_frame(self):
+        """Camera page: newest frame for the Cam view. Kept in memory only, replaced by the next one."""
+        try:
+            n = int(self.headers.get("Content-Length", 0))
+            if n <= 0 or n > robo_llm.MAX_IMAGE_B64 + 200:
+                return self.reply(413, {"ok": False})
+            img = str(json.loads(self.rfile.read(n)).get("image", ""))
+            if not img.startswith("data:image/jpeg;base64,"):
+                return self.reply(400, {"ok": False})
+            LATEST["image"], LATEST["t"] = img, time.time()
+            self.reply(200, {"ok": True})
+        except Exception:
+            self.reply(200, {"ok": False})
+
     def do_see(self):
         """Camera page: one JPEG in, a description and a suggested move out. Nothing is sent to the rover."""
         try:
@@ -74,7 +97,16 @@ class NoCache(SimpleHTTPRequestHandler):
             img = str(json.loads(self.rfile.read(n)).get("image", ""))
             img = img.split(",", 1)[1] if img.startswith("data:") else img
             base64.b64decode(img[:64] + "=" * (-len(img[:64]) % 4), validate=True)   # quick sanity check
-            self.reply(200, robo_llm.see(img))
+            r = robo_llm.see(img)
+            LATEST["see"] = dict(r, t=time.strftime("%H:%M:%S"))
+            self.reply(200, r)
+            try:   # test log: text only, no pictures are kept
+                with open("see_log.jsonl", "a") as f:
+                    f.write(json.dumps({"t": time.strftime("%H:%M:%S"), "ahead": r["ahead"], "suggest": r["suggest"],
+                                        "clear": r["clear"], "objects": [o["label"] for o in r.get("objects", [])],
+                                        "ms": r["ms"], "yolo_ms": r.get("yolo_ms")}) + "\n")
+            except OSError:
+                pass
         except Exception:
             self.reply(200, {"ahead": "The offline model didn't answer.", "clear": False, "suggest": "none",
                              "why": "", "ms": 0})

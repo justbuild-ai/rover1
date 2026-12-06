@@ -25,3 +25,4 @@ tools/moon_assets.swift.local
 
 # KiCad per-user view settings
 *.kicad_prl
+pi/see_log.jsonl

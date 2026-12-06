@@ -45,6 +45,7 @@
   </div>
   <div class="bar">
     <button id="toggle">Start</button>
+    <button id="flip" class="stop">Back camera</button>
     <select id="every" aria-label="Time between pictures">
       <option value="2000">Every 2 s</option>
       <option value="4000" selected>Every 4 s</option>
@@ -52,9 +53,9 @@
     </select>
     <div class="stat" id="stat">Not running</div>
   </div>
-  <div class="note">ROVER1 Eye 0.2.0 · see only: suggestions are shown, never driven</div>
+  <div class="note">ROVER1 Eye 0.5.0 · see only: suggestions are shown, never driven</div>
 </div>
-<canvas id="canvas" width="480" height="360" style="display:none"></canvas>
+<canvas id="canvas" width="640" height="480" style="display:none"></canvas>
 <script>
 (function () {
   var video = document.getElementById('video');
@@ -62,6 +63,9 @@
   var ctx = canvas.getContext('2d');
   var el = function (id) { return document.getElementById(id); };
   var running = false, timer = null, sent = 0, stream = null;
+  var facing = 'environment';
+  try { facing = localStorage.getItem('eyeFacing') || 'environment'; } catch (e) {}
+  function flipLabel() { el('flip').textContent = facing === 'user' ? 'Front camera' : 'Back camera'; }
 
   function show(ahead, why, suggest, clear) {
     el('ahead').textContent = ahead;
@@ -99,7 +103,7 @@
   // Back camera: modern API if present, otherwise the Chrome 44 prefixed API with MediaStreamTrack.getSources.
   function openCamera(ok, fail) {
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-      navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment', width: 640, height: 480}, audio: false})
+      navigator.mediaDevices.getUserMedia({video: {facingMode: facing}, audio: false})
         .then(ok, fail);
       return;
     }
@@ -112,10 +116,27 @@
     if (window.MediaStreamTrack && MediaStreamTrack.getSources) {
       MediaStreamTrack.getSources(function (list) {
         var id = null;
-        for (var i = 0; i < list.length; i++) { if (list[i].kind === 'video' && list[i].facing === 'environment') { id = list[i].id; } }
+        for (var i = 0; i < list.length; i++) { if (list[i].kind === 'video' && list[i].facing === facing) { id = list[i].id; } }
         open(id);
       });
     } else { open(null); }
+  }
+
+  // Cam view on the control phone: a small frame about every 0.7 s, stored in memory on the Pi.
+  var live = document.createElement('canvas'); live.width = 320; live.height = 240;
+  var lctx = live.getContext('2d'), framing = false;
+  function pushFrame() {
+    if (!running) { return; }
+    setTimeout(pushFrame, 700);
+    if (framing || !video.videoWidth) { return; }
+    framing = true;
+    lctx.drawImage(video, 0, 0, live.width, live.height);
+    var x = new XMLHttpRequest();
+    x.open('POST', '/frame', true);
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.timeout = 5000;
+    x.onload = x.onerror = x.ontimeout = function () { framing = false; };
+    x.send(JSON.stringify({image: live.toDataURL('image/jpeg', 0.6)}));
   }
 
   function next() {
@@ -160,6 +181,7 @@
       el('stat').textContent = 'Running';
       show('Camera on. First picture coming.', '', 'none', null);
       timer = setTimeout(snap, 1500);
+      setTimeout(pushFrame, 800);
     }, function (e) {
       show('Camera not available.', (e && e.name ? e.name : 'Unknown error') + '. Allow the camera for this page.', 'none', null);
     });
@@ -180,6 +202,14 @@
   }
 
   el('toggle').onclick = function () { if (running) { stop(); } else { start(); } };
+  // Switch between the back and front camera; the choice is remembered on this phone.
+  el('flip').onclick = function () {
+    facing = facing === 'user' ? 'environment' : 'user';
+    try { localStorage.setItem('eyeFacing', facing); } catch (e) {}
+    flipLabel();
+    if (running) { stop(); setTimeout(start, 400); }
+  };
+  flipLabel();
 })();
 </script>
 </body>
