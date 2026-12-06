@@ -1,140 +1,207 @@
 # ROVER1 electrical interface control document (EICD)
 
-Defines every electrical and data interface of the robot rover: power, each connector's signals, timing,
-and the command protocol used over Bluetooth and USB. Firmware revision: `sketches/robo_car`
-(settings layout `MAGIC 0x5F`, 2026-12-05).
+## Document control
 
-Status keys: **V** = verified on the rover, **A** = assumed from the kit design, not yet measured.
+| Field | Value |
+|---|---|
+| Document | ROVER1-ICD-001 |
+| Revision | B |
+| Date | 2026-12-05 |
+| Status | Released for v1.0.0, pending owner sign-off |
+| Applies to | Rover firmware 1.0.0 (settings layout `0x5F`), phone page 1.0.0, helper 1.0.0 |
+| Prepared by | S. Puscau, with Claude (AI-assisted) |
+| Approved by | Pending |
 
-## 1. System overview
+### Revision history
+
+| Rev | Date | Change |
+|---|---|---|
+| A | 2026-12-05 | First issue, informal: power, pins, BLE, command protocol, settings (firmware layouts `0x5D` to `0x5F`) |
+| B | 2026-12-05 | Restructured as a formal ICD for release 1.0.0: document control, interface register, data dictionary, timing, error handling, HTTP interfaces, verification matrix. Corrected default values (turnms, trim, turnbias) and status line format (`pwm`) |
+
+## 1. Scope
+
+Defines every electrical and data interface of ROVER1: power, the controller's signal pins, the Bluetooth LE
+link, the line protocol carried over Bluetooth and USB, and the HTTP interfaces between the phone page and the
+helper on the Raspberry Pi. It is the reference for anyone writing a new client, replacing a module or
+verifying the system.
+
+**Status keys** used in the tables: **V** = verified on the rover, **A** = assumed from the kit design, not measured.
+
+## 2. Applicable documents
+
+| ID | Document | Use |
+|---|---|---|
+| AD1 | ELEGOO Smart Robot Car Kit V3.0 Plus manual and shield documentation (from ELEGOO) | Wiring and module data |
+| AD2 | `docs/ROVER1-Wiring-Schematic.md`, `kicad/robo-car-reference/` | Pin map and interconnect schematic |
+| AD3 | `docs/ROVER1-User-Guide.md` | Operator procedures |
+| AD4 | `docs/ROVER1-Systems-Engineering-Notes.md` | Requirements (R1 to R9) and test records (T1 to T8) |
+| AD5 | `ROVER1-Changelog.md` | Release contents and part versions |
+| AD6 | Bluetooth Core Specification (GATT), W3C Web Bluetooth | BLE behaviour of the link |
+
+## 3. System overview
 
 | Unit | Part | Role |
 |---|---|---|
-| Controller | ELEGOO UNO R3 clone (ATmega328P SMD, 16 MHz, 32 KB flash, 2 KB RAM, 1 KB EEPROM; Holtek HT42B534 USB-serial chip) | Runs the firmware. Same size and header positions as an Arduino UNO, different circuit inside |
-| Shield | ELEGOO IO expansion board | Connectors for all modules |
-| Motor driver | L298N dual H-bridge | Drives left and right motor pairs |
-| Drive | 4 × DC gear motor 1:48 | Tank steering (pairs per side) |
-| Ranging | HC-SR04 ultrasonic on a hobby servo | Scanning distance sensor ("radar") |
-| Downward sensing | 3-channel IR line tracker | Reserved for edge/stair guard |
-| Radio | ELEGOO BT16 Bluetooth LE module | Phone / Mac link |
-| Power | 2S Li-ion pack, 7.4 V nominal (8.4 V full), 4000 mAh, USB charging | All power |
+| Controller | ELEGOO UNO R3 (ATmega328P SMD, 16 MHz, 32 KB flash, 2 KB RAM, 1 KB EEPROM; Holtek HT42B534 USB-serial) | Runs the firmware. Arduino UNO footprint, different circuit |
+| Shield | ELEGOO Smart Car Shield V3.0 Plus | Connectors for all modules |
+| Motor driver | L298N dual H-bridge | Left and right motor pairs |
+| Drive | 4 × DC gear motor 1:48 | Skid steering, motors paired per side |
+| Ranging | HC-SR04 ultrasonic on an SG90 servo | Scanning distance sensor |
+| Downward sensing | 3-channel IR line tracker | Reserved for an edge guard |
+| Radio | BT16 Bluetooth LE module | Operator link |
+| Power | 2S Li-ion pack, 7.4 V nominal (8.4 V full), 4000 mAh | All power |
 
-## 2. Power interfaces
+### 3.1 Interface register
+
+| ID | Interface | Between | Section |
+|---|---|---|---|
+| IF-P | Power distribution | Battery, shield, controller, modules | 4 |
+| IF-S | Controller signal pins | Controller and modules | 5 |
+| IF-B | Bluetooth LE link | Rover and one client (phone or laptop) | 6 |
+| IF-L | Line protocol (UART) | Firmware and client, over IF-B or USB | 7 |
+| IF-H | HTTP helper API | Phone page and helper on the Pi | 10 |
+| IF-M | Model API | Helper and Ollama on a local computer | 10 |
+
+```
+ Battery ─IF-P─▶ Shield ─▶ UNO ─IF-S─▶ L298N, servo, HC-SR04, line tracker
+                            │
+                          UART ─▶ BT16 ═IF-B═▶ Phone page ─IF-H─▶ Helper (Pi) ─IF-M─▶ Ollama
+                            │       (IF-L runs end to end over UART and BLE)
+                          USB ─▶ laptop (uploads; IF-L for tests)
+```
+
+## 4. Power interfaces (IF-P)
 
 | ID | Interface | Voltage | Notes | Status |
 |---|---|---|---|---|
-| P1 | Battery pack output | 7.4 V nominal, 8.4 V full | Pack switch → shield POWER_IN → diode D1 (M7) → Vin rail | V |
-| P2 | Pack charging input | 5 V micro-USB | On the battery box; charging only, no data | V |
-| P3 | L298N motor supply | Battery minus diode drop | Shield Vin rail via L298N_POWER; USB alone does not drive the motors | V (ELEGOO schematic) |
-| P4 | 5 V logic rail | 5 V | From the UNO regulator (fed by Vin); feeds servo, HC-SR04, BLE, line tracker, IR receiver | V (ELEGOO schematic) |
-| P5 | UNO USB-B | 5 V from host | Powers logic + servo + sensors, not motors | V |
+| P1 | Battery pack output | 7.4 V nominal, 8.4 V full | Pack switch → shield POWER_IN → diode D1 → Vin rail | V |
+| P2 | Pack charging input | 5 V micro-USB | On the battery box; charging only | V |
+| P3 | L298N motor supply | Battery minus diode drop | Shield Vin rail; USB alone does not drive the motors | V |
+| P4 | 5 V logic rail | 5 V | UNO regulator (from Vin); feeds servo, HC-SR04, BLE, line tracker | V |
+| P5 | UNO USB-B | 5 V from host | Logic, servo and sensors only, not motors | V |
 
-Run time per the kit: about 2 hours (line-tracking mode).
+Run time per the kit: about 2 hours.
 
-### Measured ground speed (2026-12-05, hard floor, 3 s straight run from standstill)
+## 5. Signal interfaces (IF-S, UNO pins)
 
-| `speed` (PWM duty) | Distance in 3 s | Speed |
-|---|---|---|
-| 130 (51%, default) | 4 ft 8.5 in (1.43 m) | 1.6 ft/s (0.47 m/s) |
-| 200 (78%) | 5 ft 8 in (1.73 m) | 1.9 ft/s (0.58 m/s) |
-| 255 (100%) | ~8 ft (2.4 m), rover curved | ~2.7 ft/s (0.8 m/s), least certain |
-
-**Sensor calibration, same day, later** (speed 130, trim 15, battery partly used; distance to a wall measured with `scan`):
-1 s step = 29 cm, 2 s step = 62 cm, so about **33 cm/s (1.1 ft/s) steady, minus ~4 cm spin-up per step**. Slower than the
-tape runs because of trim and battery. Turns: `turnms` 395 gives about 45° per step (8 steps ≈ 360°, ±15° on carpet);
-at 250 ms a step was only 15–33°, and left steps were stronger than right until `turnbias` 35 evened them out. Tool: `tools/robo_seq.py` (timed command
-sequences over BLE, phone page disconnected).
-
-One default step (`move` 600 ms at speed 130) is about 11 in (28 cm), a little less in practice because of
-spin-up. The rover drifts slightly left on long runs (right motors a bit stronger); the `trim` setting corrects it (firmware MAGIC 0x5D).
-
-## 3. Signal interfaces (UNO pins)
-
-| ID | Pin | Name | Dir | Electrical | Timing / behaviour | Status |
+| ID | Pin | Name | Dir | Electrical | Behaviour | Status |
 |---|---|---|---|---|---|---|
-| S1 | D5 | ENA (left speed) | Out | 5 V PWM (Timer0, ~980 Hz) | Duty 0–255; motors stall below ~90 | V |
+| S1 | D5 | ENA (left speed) | Out | 5 V PWM, Timer0, ~980 Hz | Duty 0–255; motors stall below about 40–90 | V |
 | S2 | D7 | IN1 (left) | Out | 5 V digital | Forward: IN1 HIGH, IN2 LOW | V |
 | S3 | D8 | IN2 (left) | Out | 5 V digital | | V |
-| S4 | D6 | ENB (right speed) | Out | 5 V PWM (Timer0) | Duty 0–255 | V |
+| S4 | D6 | ENB (right speed) | Out | 5 V PWM, Timer0 | Duty 0–255 | V |
 | S5 | D9 | IN3 (right) | Out | 5 V digital | Forward: IN3 LOW, IN4 HIGH (reversed wiring) | V |
 | S6 | D11 | IN4 (right) | Out | 5 V digital | | V |
-| S7 | D3 | Servo | Out | 5 V servo pulse (Servo library, Timer1) | 90° straight ahead; lower angle = right | V |
+| S7 | D3 | Servo | Out | 5 V servo pulse, Timer1 | 90° = straight ahead; lower angle = right | V |
 | S8 | A5 | US TRIG | Out | 5 V digital | 10 µs pulse per ping | V |
-| S9 | A4 | US ECHO | In | 5 V digital | Distance cm = echo µs / 58; timeout 20 ms (~3.4 m) | V |
-| S10 | D0 | UART RX | In | 5 V TTL, 9600 8N1 | From BLE module TX (and USB chip) | V |
-| S11 | D1 | UART TX | Out | 5 V TTL, 9600 8N1 | To BLE module RX (and USB chip) | V |
-| S12 | D2 / D4 / D10 | Line L / M / R | In | 5 V digital | HIGH = no reflection (assumed: dark surface or no floor) | V (reads), A (polarity) |
-| S13 | D12 | IR receiver | In | 5 V, active-low demodulated 38 kHz | NEC codes captured 2026-12-05; unused by current firmware | V |
-| S14 | D13 | LED | Out | 5 V | Blinks during autostart countdown | V |
-| S15 | A0–A3 | Spare | – | 5 V analog/digital | Reserved for IR obstacle sensors and bumpers | – |
+| S9 | A4 | US ECHO | In | 5 V digital | cm = echo µs / 58; timeout 20 ms (~3.4 m) | V |
+| S10 | D0 | UART RX | In | 5 V TTL, 9600 8N1 | From BLE module TX and the USB chip | V |
+| S11 | D1 | UART TX | Out | 5 V TTL, 9600 8N1 | To BLE module RX and the USB chip | V |
+| S12 | D2 / D4 / D10 | Line L / M / R | In | 5 V digital | HIGH = no reflection | V (reads), A (polarity) |
+| S13 | D12 | IR receiver | In | 5 V, active low | Unused: servo noise corrupts it | V |
+| S14 | D13 | LED | Out | 5 V | Blinks during the autostart countdown | V |
+| S15 | A0–A3 | Spare | – | 5 V analog or digital | Reserved for obstacle sensors and bumpers | – |
 
-### Constraints
-- **S10/S11 are shared** between USB and the BLE module. Remove the BLE module for firmware uploads.
-- The servo injects noise that corrupts S13 (IR). Do not rely on IR while the servo moves.
-- No hardware link-loss signal from the BLE module to the UNO, so the firmware uses a software watchdog: no byte for
-  `watchdog` s (default 3) while moving or in EXPLORE/FOLLOW = stop (PAUSED, `last: link lost, stopped`).
+**Constraints**
+- S10/S11 are shared by USB and the BLE module: remove the module for firmware uploads.
+- There is no hardware link-loss signal from the BLE module; the firmware uses a software watchdog (section 8).
 
-## 4. Bluetooth LE interface
+## 6. Bluetooth LE interface (IF-B)
 
 | Item | Value | Status |
 |---|---|---|
 | Advertised name | `ELEGOO BT16` | V |
 | Service | `0000ffe0-0000-1000-8000-00805f9b34fb` | V |
-| Car → client | Characteristic `ffe1`, **notify** | V |
-| Client → rover | Characteristic `ffe2`, **write without response** | V |
-| Payload | Plain ASCII, forwarded to/from the UNO UART at 9600 baud | V |
-| Packet size | Send in chunks of ≤ 20 bytes, ~20 ms apart | V |
-| Connections | **One client at a time** (phone, Mac or Pi) | V |
-| Range | ~10 m line of sight, less through walls | Typical BLE, not measured |
+| Rover → client | Characteristic `ffe1`, notify | V |
+| Client → rover | Characteristic `ffe2`, write without response | V |
+| Payload | ASCII, forwarded to and from the UNO UART at 9600 baud | V |
+| Packet size | ≤ 20 bytes per write, ~20 ms apart; clients serialise writes | V |
+| Connections | One client at a time | V |
+| Range | ~10 m line of sight, less through walls | A (typical BLE) |
 
-Clients in use: Chrome on Android (Web Bluetooth page), Mac (`robo`, Python + bleak).
+## 7. Line protocol (IF-L)
 
-## 5. Command protocol (UART, over BLE or USB)
+### 7.1 Framing
 
-- 9600 baud, 8N1. A command ends with `\n`, `\r` or `;` (several commands per line allowed: `speed 120; stop 30`).
-- Case-insensitive. Max 39 characters per command.
-- Replies are single lines ending in `\r\n`.
+- 9600 baud, 8N1, over UART (USB) or BLE.
+- A command ends with `\n`, `\r` or `;`. Several commands per line are allowed (`speed 120; stop 30`).
+- Case-insensitive. Up to 39 characters per command; longer input is truncated.
+- Name and value are separated by a space or `=`.
+- Replies and unsolicited messages are single lines ending in `\r\n`.
 
-### 5.1 Commands
+### 7.2 Commands (client → rover)
 
 | Command | Effect | Reply |
 |---|---|---|
-| `go`, `g`, `explore` | Enter EXPLORE mode | `MODE EXPLORE` |
-| `follow` | Enter FOLLOW mode | `MODE FOLLOW` |
-| `pause`, `p` | Stop motors, centre sensor, PAUSED mode | `MODE PAUSED` |
+| `go`, `g`, `explore` | Enter EXPLORE | `MODE EXPLORE` |
+| `follow` | Enter FOLLOW | `MODE FOLLOW` |
+| `pause`, `p` | Stop motors, centre the sensor, PAUSED | `MODE PAUSED` |
 | `fwd` / `back` | One drive step of `move` ms (enters MANUAL) | `OK step forward` / `OK step back` |
-| `left` / `right` | One spin step of `turnms` ms | `OK step left` / `OK step right` |
+| `left` / `right` | One spin step of `turnms` ms (right adds `turnbias`) | `OK step left` / `OK step right` |
 | `faster` / `slower` | `speed` ± 10, saved | `OK speed = N` |
+| `scan` | Stop, sweep the sensor once | `SCAN` line (7.4), then a status line with `last: scan done` |
+| `status`, `s` | One status line | Status line (7.3) |
+| `watch` / `watch off` | Status stream on / off | `OK watch on` / `OK watch off` |
+| `hb` | Heartbeat: refreshes the watchdog | None |
 | `version` | Firmware release | `FW 1.0.0` |
-| `hb` | Heartbeat: refreshes the link-loss watchdog | none |
-| `scan` | Stop, sweep the sensor once (`sweepmin`–`sweepmax`, ~1.5 s), refresh the radar table | `SCAN <angle>:<cm> ...` then a status line (`last: scan done`) |
-| `status`, `s` | One status line (5.2) | status line |
-| `watch` / `watch off` | Status lines on (every 250 ms) / off | `OK watch on` / `OK watch off` |
-| `show` | List all settings | one `name=value` line each |
+| `show` | List all settings | One `name=value` line each |
 | `<setting>` | Read one setting | `name = value` |
-| `<setting> <n>` | Set and save (clamped to range) | `OK name = value` |
+| `<setting> <n>` | Set and save, clamped to range | `OK name = value` |
 | `defaults` | Restore default settings | `OK settings back to defaults` |
-| `help` | Command summary | one line |
-| anything else | – | `? unknown: <word>  (type help)` |
+| `help` | Command summary | One line |
 
-Safety in MANUAL: `fwd` is refused if the ultrasonic sees something closer than 15 cm.
-
-### 5.2 Status line
+### 7.3 Status line (rover → client)
 
 ```
-<MODE> left=<cm> ahead=<cm> right=<cm> floor=<L><M><R> speed=<n> last: <event>
+<MODE> left=<cm> ahead=<cm> right=<cm> floor=<L><M><R> pwm=<L>,<R> speed=<n> last: <event>
 ```
-- MODE: `EXPLORE`, `FOLLOW`, `MANUAL`, `PAUSED`.
-- Distances: closest return in each zone; `300` means nothing in range. `ahead` is the nearest object
-  actually inside the rover's path (`width` cm either side), from any sweep angle.
-- floor: raw line-tracker bits.
-- Events include `cruising`, `following`, `looking for you`, `step done`, `paused by command`,
-  `Blocked`, `Stuck`, `Edge! (no floor ahead)`, `too close, won't drive forward`.
 
-Unsolicited lines: `MODE <name>` on every mode change; `Blocked` / `Stuck` / `Edge! (no floor ahead)`
-when the explorer starts an escape.
+`last:` is always the final field; clients split on it.
 
-### 5.3 Settings (stored in EEPROM, survive power-off)
+### 7.4 Scan line (rover → client)
+
+```
+SCAN <angle>:<cm> <angle>:<cm> ...
+```
+One pair per sweep angle, from `sweepmin` to `sweepmax` in `sweepstep` steps (default 30° to 150°, 21 angles).
+
+### 7.5 Data dictionary
+
+| Field | Message | Type | Units | Range | Meaning |
+|---|---|---|---|---|---|
+| MODE | Status, `MODE` | Enum | – | `EXPLORE`, `FOLLOW`, `MANUAL`, `PAUSED` | Current mode |
+| left / right | Status | Integer | cm | 2–300 | Closest return at sweep angles above 100° (left) / below 80° (right); 300 = nothing in range |
+| ahead | Status | Integer | cm | 2–300 | Forward distance to the nearest return inside the rover's path (`width` cm either side), from any angle; 300 = clear |
+| floor | Status | 3 bits | – | `000`–`111` | Line tracker L, M, R raw reads |
+| pwm L, R | Status | Integer | duty | −255 to 255 | Last commanded wheel speeds, before trim; negative = reverse |
+| speed | Status | Integer | duty | 60–255 | Current `speed` setting |
+| event | Status (`last:`) | Text | – | See 7.6 | Last thing the rover did or decided |
+| angle | Scan | Integer | degrees | 0–180 | Sensor direction; 90 = ahead, lower = right |
+| cm | Scan | Integer | cm | 2–340; 300 = none | Closest of two pings at that angle |
+| version | `FW` | Text | – | semantic version | Firmware release |
+
+### 7.6 Events and unsolicited messages
+
+Events (`last:`): `starting`, `cruising`, `following`, `looking for you`, `manual`, `step done`, `scan done`,
+`paused by command`, `too close, won't drive forward`, `edge, won't drive forward`, `edge, not following`,
+`link lost, stopped`.
+
+Unsolicited lines: `FW <version>` at power-on; `MODE <name>` on every mode change; `Blocked`, `Stuck`,
+`Edge! (no floor ahead)` when the explorer starts an escape; `Link lost, stopped`.
+
+### 7.7 Error handling
+
+| Condition | Rover response | Client expectation |
+|---|---|---|
+| Unknown command | `? unknown: <word>  (type help)` | Show it; do not retry automatically |
+| Value outside range | Clamped; reply shows the stored value | Read back the reply |
+| Command over 39 characters | Truncated | Keep commands short |
+| Forward step with an obstacle under 15 cm | Refused, `last: too close, won't drive forward` | Treat as a safety refusal, not a fault |
+| No message for `watchdog` s while moving | Stops (PAUSED), `Link lost, stopped` | Send `hb` every 1 s |
+| Second client connects | Refused by the BLE module (one client) | Disconnect the other client first |
+
+### 7.8 Settings (EEPROM, survive power-off)
 
 | Name | Default | Range | Meaning |
 |---|---|---|---|
@@ -142,56 +209,122 @@ when the explorer starts an escape.
 | minspeed | 90 | 60–255 | Slowest creep near obstacles |
 | slow | 100 | 20–200 | cm: start slowing when something is this close ahead |
 | steer | 60 | 10–150 | cm: curve away from side objects this close |
-| stop | 32 | 8–100 | cm: stop, back up and turn |
+| stop | 32 | 8–100 | cm: stop, back up and turn (EXPLORE) |
 | clear | 55 | 20–200 | cm: stop spinning once this much space ahead |
 | gain | 20 | 0–100 | Curve strength × 10 |
 | turn | 180 | 80–255 | Spin-in-place speed |
 | backup | 300 | 0–2000 | ms reversing before a turn |
-| sweepmin / sweepmax | 30 / 150 | 0–90 / 90–180 | Radar sweep edges (degrees) |
-| sweepstep | 6 | 3–30 | Degrees per radar step (max 25 angles) |
-| stepms | 30 | 20–300 | ms per radar step |
-| width | 20 | 5–50 | cm: half rover width + margin ("in my path") |
-| stuck | 2000 | 500–10000 | ms of unchanged radar = stuck |
+| sweepmin / sweepmax | 30 / 150 | 0–90 / 90–180 | Sweep edges (degrees) |
+| sweepstep | 6 | 3–30 | Degrees per sweep step (max 25 angles) |
+| stepms | 30 | 20–300 | ms per sweep step while exploring |
+| width | 20 | 5–50 | cm: half the rover's width plus margin ("in my path") |
+| stuck | 2000 | 500–10000 | ms of unchanged readings = stuck |
 | follow | 30 | 15–80 | cm kept from the target in FOLLOW |
-| edge | 0 | 0–1 | Stair/edge guard (off: polarity not floor-tested) |
+| edge | 0 | 0–1 | Edge guard (off: polarity not floor-tested) |
 | autostart | 0 | 0–1 | 1 = start exploring 5 s after power-on |
 | move | 600 | 100–3000 | ms per forward/back step |
-| turnms | 250 (set to 395 on the rover 2026-12-05) | 50–2000 | ms per left/right step; 395 ≈ 45° on this rover (calibrated) |
-| trim | 0 | −30–30 | % power taken off one side to drive straight. + weakens the right side (steers right), − weakens the left |
-| turnbias | 65 in firmware, set to 35 on the rover | −300–300 | ms added to right turn steps so they match left steps (calibrated 2026-12-05: 4 right + 4 left returns within ~9°) |
-| watchdog | 3 | 0–30 | s of silence before the rover stops itself (0 = off). Armed only after the first byte is heard |
+| turnms | 395 | 50–2000 | ms per left/right step; about 45° on this rover |
+| trim | 15 | −30 to 30 | % power taken off one side; + weakens the right side |
+| turnbias | 35 | −300 to 300 | ms added to right steps so they match left steps |
+| watchdog | 3 | 0–30 | s of silence before the rover stops itself; 0 = off. Armed after the first byte |
 
-Changing the settings layout requires a new `MAGIC` value, which resets settings to defaults on first boot.
+A change to the settings layout requires a new `MAGIC` value, which resets settings to these defaults on the first boot.
 
-## 6. Mode behaviour (timing reference)
+## 8. Timing
+
+| Item | Value | Source |
+|---|---|---|
+| Status stream (`watch` on) | Every 250 ms | Firmware |
+| Client heartbeat (`hb`) | Every 1 s | Phone page, `robo` interactive, `tools/robo_seq.py` |
+| Link-loss timeout | `watchdog` s (default 3) | Firmware |
+| Forward / back step | `move` ms (default 600) | Firmware |
+| Left / right step | `turnms` / `turnms + turnbias` ms (395 / 430) | Firmware |
+| Scan sweep | ~2.3 s for 21 angles (350 ms settle, then 60 ms per angle, 2 pings each) | Measured |
+| Sweep step while exploring | `stepms` ms per angle (default 30) | Firmware |
+| Escape spin | Up to 2.5 s | Firmware |
+| Plan step spacing (page) | Step time + 350 ms | Phone page |
+| Helper response (`/ask`, `/act`) | ~2 s typical (model dependent) | Measured with gemma4 |
+| Optional comms delay | `delayMs` each way, per page version | `web/missions.json` |
+
+## 9. Mode behaviour
 
 | Mode | Sensor | Motion |
 |---|---|---|
-| PAUSED | Centred, still | Motors off. Power-on default (autostart 0) |
-| EXPLORE | Sweeps `sweepmin`–`sweepmax` in `sweepstep`° steps, `stepms` each | Speed scales from `minspeed` (at `stop`) to `speed` (at `slow`); curves away from sides; escape: stop, reverse `backup` ms, look at 20° and 160°, spin toward the more open side until 3 readings > `clear` (max 2.5 s) |
-| FOLLOW | Scans 70–110° in 10° steps, ~45 ms each | Locks on the nearest return within 120 cm, holds `follow` cm (±5 cm dead band), turns to face; stops and shows "looking for you" when nothing is within 120 cm |
+| PAUSED | Centred, still | Motors off. Power-on default |
+| EXPLORE | Sweeps `sweepmin`–`sweepmax` in `sweepstep`° steps | Speed scales from `minspeed` (at `stop`) to `speed` (at `slow`); curves away from sides; escape: stop, reverse `backup` ms, look left and right, spin toward the open side until 3 readings exceed `clear` (max 2.5 s) |
+| FOLLOW | Scans 70–110° in 10° steps | Locks on the nearest return within 120 cm, holds `follow` cm (±5 cm), turns to face it; "looking for you" when nothing is within 120 cm |
 | MANUAL | Centred | One timed step per command, then stops |
 
-Stuck detection (EXPLORE): every `stuck` ms the radar is compared to a snapshot. Stuck when ≤ 1 angle
-changed by ≥ 5 cm while ≥ 3 angles see something, or when no angle hears any echo.
+Stuck detection (EXPLORE): every `stuck` ms the readings are compared with a snapshot. Stuck when at most one
+angle changed by 5 cm or more while at least three angles see something, or when no angle hears any echo.
 
-## 7. Software interfaces
+## 10. Software interfaces (IF-H, IF-M)
 
 | Component | Location | Interface |
 |---|---|---|
-| Firmware | `sketches/robo_car/robo_car.ino` | UART protocol (section 5) |
-| Phone page | `web/index.html`, served by the server Pi at `http://YOUR-PI-IP:8088` | Web Bluetooth (section 4) |
-| Page server | `pi/serve_nocache.py` via `robocar-web.service` on the Pi | HTTP :8088, no-cache headers, LAN only |
-| Live loop (optional) | `POST /act {goal, scan, in_path, history}` on the page server -> `robo_llm.act()` | Observe-decide-act: the phone sends `scan`, the model picks one of fwd/back/left/right/done, the phone sends it; max 20 steps; any button or STOP ends it |
-| Plain-English helper (optional) | `pi/robo_llm.py`, called by the page server: `GET /ask/health`, `POST /ask {"text"}` | Sends the text to Ollama on a local computer (`gemma4:latest`, ~2 s; address in `robocar.env`); returns only whitelisted commands (section 5.1 plus `wait N`), which the phone shows and runs over BLE. Off when the Mini is asleep |
-| Mac CLI | `robo` (`robo.py`, `.venv` with bleak) | BLE (section 4); caches the device address in `.robo_device` |
-| Build/upload | `~/.local/bin/arduino-cli`, FQBN `arduino:avr:uno`, port `/dev/cu.usbmodem00001` | USB |
+| Firmware | `sketches/robo_car/robo_car.ino` | IF-L |
+| Phone page | `web/index.html`, `web/garden_art.js`, `web/missions.json` | IF-B (Web Bluetooth), IF-H |
+| Page server and helper | `pi/serve_nocache.py`, `pi/robo_llm.py`; `pi/robocar-web.service` | HTTP :8088, home network only |
+| Laptop tools | `robo.py`, `tools/robo_seq.py` | IF-B (bleak) or USB |
 
-An earlier Telegram-button version was retired on 2026-12-05 and is not part of this repository.
+### 10.1 HTTP helper API (IF-H)
 
+| Request | Body | Response |
+|---|---|---|
+| `GET /ask/health` | – | `{"ok": bool, "model": text, "version": text}` |
+| `POST /ask` | `{"text": text}`, ≤ 2000 bytes | `{"commands": [text], "reply": text, "ms": int}`; commands are whitelisted IF-L commands plus `wait N` |
+| `POST /act` | `{"goal": text, "scan": {angle: cm}, "in_path": int, "history": [text, ≤ 10]}`, ≤ 4000 bytes | `{"action": "fwd"\|"back"\|"left"\|"right"\|"done", "why": text, "obs": object, "ms": int}`; `fwd` is replaced by a turn when `in_path` ≤ 25 cm |
+| `GET /missions.json` | – | Page versions: name, scenery, optional `delayMs` |
 
-## Status line: wheel speeds (2026-12-05)
+An empty `/ask` text returns HTTP 400 with a prompt to type something. Every other failure (model down, bad model
+output) returns HTTP 200 with an empty plan or `"action": "done"` and a plain-English reason, so the page always
+has something safe to show.
 
-`watch` now streams status 4 times a second and includes `pwm=L,R`: the last commanded left/right motor speeds
-(-255..255, before trim). The phone page turns these into an estimated pose in Explore/Follow
-(speed ≈ (|pwm| − 40) × 0.4 cm/s per side; spin rate from turn + turnms). No encoders: the estimate drifts.
+### 10.2 Model API (IF-M)
+
+The helper calls Ollama's chat API (`ROBO_OLLAMA_URL`, default `http://localhost:11434/api/chat`) with model
+`ROBO_MODEL` (default `gemma4:latest`), set in `pi/robocar.env` on the Pi. The model's output is advisory: it is
+parsed, checked against the whitelist and clamped before anything reaches the phone.
+
+## 11. Verification matrix
+
+Methods: **T** test, **I** inspection, **A** analysis, **D** demonstration. Test IDs refer to AD4.
+
+| Item | Method | Evidence | Status |
+|---|---|---|---|
+| IF-P power paths (P1–P5) | I, D | ELEGOO schematic; motors run only with the pack on | Verified |
+| IF-S pin map (S1–S14) | T | Motor, servo, sensor and line-tracker tests at bring-up | Verified (S12 polarity open) |
+| IF-B service, characteristics, one client | T | Phone and laptop clients; second client refused | Verified |
+| IF-L commands and replies (7.2) | T | Command-by-command checks over USB and BLE | Verified |
+| Status line and data dictionary (7.3, 7.5) | T | Parsed by the page; values checked against a wall at 66 cm (T7) | Verified |
+| Forward refusal under 15 cm (7.7) | T | T3 | Open: formal test pending |
+| Watchdog stop (7.7, 8) | T | T4 | Verified |
+| Turn and step timing (8) | T | T2, T5 | Verified |
+| HTTP helper API (10.1) | T | Health and plan requests from the page and command line | Verified |
+| Whitelist and clamping (10.1, 10.2) | I, T | Code inspection of `pi/robo_llm.py`; T6 | Verified |
+
+## 12. Open items
+
+| ID | Item |
+|---|---|
+| OI-1 | Formal test of the 15 cm forward refusal (T3) |
+| OI-2 | Line tracker polarity on a real edge before enabling `edge` |
+| OI-3 | Bluetooth range measurement |
+
+## Appendix A. Measured performance (2026-12-05)
+
+**Ground speed, hard floor, 3 s straight run from standstill**
+
+| `speed` | Distance in 3 s | Speed |
+|---|---|---|
+| 130 (default) | 4 ft 8.5 in (1.43 m) | 1.6 ft/s (0.47 m/s) |
+| 200 | 5 ft 8 in (1.73 m) | 1.9 ft/s (0.58 m/s) |
+| 255 | ~8 ft (2.4 m), curved | ~2.7 ft/s (0.8 m/s), least certain |
+
+**Measured with the sensor** (speed 130, trim 15, battery partly used): 1 s step = 29 cm, 2 s step = 62 cm,
+so about 33 cm/s steady minus ~4 cm spin-up per step. Planning value: 36 cm/s (±20%).
+Turns: `turnms` 395 gives about 45° per step; 4 left + 4 right steps return within ~9°.
+Sensor: reads 65–66 cm at 66 cm; aim within 3° of straight ahead.
+
+**Dead reckoning on the page:** wheel speed ≈ (|pwm| − 40) × 0.4 cm/s per side; spin rate derived from `turn`
+and `turnms`. No encoders, so the estimate drifts.
