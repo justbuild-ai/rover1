@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0c0e">
+<title>ROVER1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+  /* Mission-ops console, round edition. Graphite and white; colour only means something:
+     red = obstacle / stop, amber = caution. The active mode is lit solid white. */
+  :root {
+    --bg: #0b0c0e; --card: #14161a; --raised: #1c1f25; --rule: #272b32; --rule-hi: #3a4049;
+    --text: #f2f3f5; --dim: #8f96a0; --faint: #555c66;
+    --hostile: #ff3b30; --caution: #ffb020; --clear: #f2f3f5;
+    --font: "Archivo", "Helvetica Neue", Arial, system-ui, sans-serif;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text);
+    font: 15px/1.4 var(--font); font-variant-numeric: tabular-nums; }
+  main { max-width: 440px; margin: 0 auto;
+    padding: max(14px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 14px; }
+
+  /* ---- Header ---- */
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h1 { margin: 0; font-size: 22px; font-weight: 800; font-stretch: 125%; letter-spacing: .02em; }
+  .clock { font-size: 20px; font-weight: 500; font-stretch: 112%; color: var(--faint); }
+  .clock.live { color: var(--text); }
+  .link { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px 7px 10px; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--rule); font-size: 13px; color: var(--dim); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+  .dot.on { background: var(--text); box-shadow: 0 0 0 3px rgba(242, 243, 245, .12); }
+  .dot.stale { background: var(--caution); }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: -4px; }
+  .bar .age { font-size: 13px; color: var(--faint); }
+  .delay { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px 10px 16px;
+    border-radius: 999px; background: var(--card); border: 1px solid var(--rule); font-size: 14px; }
+  .delay span small { display: block; font-size: 12px; color: var(--dim); }
+  .delay.on { border-color: var(--caution); }
+  .delay.on .transit { color: var(--caution); }
+
+  /* ---- Radar scope: the one loud element ---- */
+  .scope { position: relative; border-radius: 24px; padding: 14px 14px 16px; background: var(--card);
+    border: 1px solid var(--rule); }
+  .scope svg { display: block; width: 100%; height: auto; }
+  .wedge { fill: rgba(242, 243, 245, .025); stroke: var(--rule-hi); stroke-width: 1; }
+  .ring { fill: none; stroke: var(--rule-hi); stroke-width: .75; }
+  .tick { stroke: var(--rule-hi); stroke-width: .75; }
+  .ring-label { fill: var(--dim); font: 500 10px var(--font); }
+  .stop-ring { fill: none; stroke: var(--hostile); stroke-width: 1; stroke-dasharray: 2 3; opacity: .7; }
+  .car { fill: var(--text); }
+  .sweep { stroke: var(--text); stroke-width: 1; opacity: 0; transform-origin: 150px 158px; }
+  .scope[data-mode="EXPLORE"] .sweep { opacity: .5; animation: sweep-wide 1.3s ease-in-out infinite alternate; }
+  .scope[data-mode="FOLLOW"]  .sweep { opacity: .5; animation: sweep-narrow .45s ease-in-out infinite alternate; }
+  @keyframes sweep-wide   { from { transform: rotate(-60deg); } to { transform: rotate(60deg); } }
+  @keyframes sweep-narrow { from { transform: rotate(-20deg); } to { transform: rotate(20deg); } }
+  .views { display: flex; gap: 4px; padding: 3px; margin: -2px auto 10px; width: max-content; border-radius: 999px;
+    background: var(--raised); }
+  .views button { background: none; padding: 7px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    color: var(--dim); }
+  .views button[aria-pressed="true"] { background: var(--rule-hi); color: var(--text); }
+  body:not([data-delay]) #delayRow { display: none; }
+  #missions[hidden] { display: none; }
+  #missions { margin: 0 0 12px; }
+  .scope[data-view="surface"] svg { display: none; }
+  .scope[data-view="radar"] .surface { display: none; }
+  .surface { position: relative; }
+  .surface canvas { display: block; width: 100%; height: 230px; border-radius: 16px; background: #000; }
+  .surface .tag { position: absolute; left: 10px; bottom: 8px; font-size: 11px; color: rgba(242, 243, 245, .7); }
+  .free { fill: rgba(242, 243, 245, .07); stroke: none; transition: opacity .6s; }
+  .echo { transition: opacity .6s; }
+  .outline.stale .free, .outline.stale .echo { opacity: .35; }
+  .look { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 10px;
+    padding: 12px; border-radius: 999px; background: var(--raised); border: 1px solid var(--rule);
+    font-size: 14px; font-weight: 600; }
+  .look svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; }
+  .look.busy svg { animation: spin 1s linear infinite; }
+  .blip { transition: cx .35s, cy .35s; }
+  .blip.far { opacity: 0; }
+
+  .readout { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .readout div { padding: 10px 0 9px; text-align: center; background: var(--raised); border-radius: 16px; }
+  .readout b { display: block; font-size: 28px; font-weight: 600; font-stretch: 115%; line-height: 1; }
+  .readout b.caution { color: var(--caution); } .readout b.near { color: var(--hostile); }
+  .readout span { display: block; margin-top: 5px; font-size: 12px; color: var(--dim); }
+  .nolink { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 28px;
+    color: var(--dim); font-size: 14px; background: rgba(20, 22, 26, .86); border-radius: 24px; }
+  .linked .nolink { display: none; }
+
+  .state { display: flex; justify-content: space-between; gap: 12px; padding: 0 6px; font-size: 14px; }
+  .state .mode { font-weight: 700; }
+  .state .last { color: var(--dim); text-align: right; }
+
+  /* ---- Controls ---- */
+  button { font: inherit; color: var(--text); border: 0; cursor: pointer; touch-action: manipulation;
+    transition: transform .12s var(--ease), background-color .2s, color .2s, opacity .2s; }
+  button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+  button:active:not(:disabled) { transform: scale(.94); }
+  button:disabled { opacity: .3; cursor: default; }
+
+  .connect { background: var(--text); color: var(--bg); font-weight: 700; font-size: 16px; font-stretch: 110%;
+    padding: 17px; border-radius: 999px; }
+
+  /* Mode switch: one pill, the white thumb slides to the active mode */
+  .modes { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 5px; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--rule); }
+  .modes::before { content: ""; position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc(50% - 5px);
+    border-radius: 999px; background: var(--text); opacity: 0; transition: transform .35s var(--ease), opacity .2s; }
+  .modes[data-active="EXPLORE"]::before { opacity: 1; }
+  .modes[data-active="FOLLOW"]::before { opacity: 1; transform: translateX(100%); }
+  .modes button { position: relative; z-index: 1; background: none; padding: 15px 8px; border-radius: 999px;
+    font-size: 16px; font-weight: 600; font-stretch: 110%; }
+  .modes button.active { color: var(--bg); }
+
+  /* Drive pad: four round step buttons around a big round STOP */
+  .drive { display: flex; justify-content: center; }
+  .pad { position: relative; width: 272px; height: 272px; border-radius: 50%; background: var(--card);
+    border: 1px solid var(--rule); }
+  .pad button { position: absolute; width: 66px; height: 66px; border-radius: 50%; background: var(--raised);
+    border: 1px solid var(--rule); display: grid; place-items: center; }
+  .pad button svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 2.4; fill: none;
+    stroke-linecap: round; stroke-linejoin: round; }
+  .pad [data-cmd="fwd"]   { top: 9px;  left: 103px; }
+  .pad [data-cmd="back"]  { bottom: 9px; left: 103px; }
+  .pad [data-cmd="left"]  { left: 9px; top: 103px; }
+  .pad [data-cmd="right"] { right: 9px; top: 103px; }
+  .pad .stop { top: 84px; left: 84px; width: 104px; height: 104px; background: var(--hostile); border: 0; color: #fff;
+    font-size: 20px; font-weight: 800; font-stretch: 125%; letter-spacing: .05em;
+    box-shadow: 0 0 0 6px rgba(255, 59, 48, .14); }
+  .pad .stop.active { box-shadow: 0 0 0 6px rgba(255, 59, 48, .14), 0 0 0 9px var(--card), 0 0 0 11px var(--text); }
+
+  .speed { display: flex; align-items: center; justify-content: space-between; padding: 5px; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--rule); }
+  .speed button { width: 52px; height: 52px; border-radius: 50%; background: var(--raised); font-size: 24px; line-height: 1; }
+  .speed .val { text-align: center; }
+  .speed output { display: block; font-size: 22px; font-weight: 600; font-stretch: 115%; line-height: 1.1; }
+  .speed span { font-size: 12px; color: var(--dim); }
+
+  /* Ask: plain-English commands through the Mac Mini's offline model (optional) */
+  .ask { border-radius: 24px; background: var(--card); border: 1px solid var(--rule); padding: 12px; }
+  .ask form { display: flex; gap: 8px; }
+  .ask input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--text); background: var(--raised);
+    border: 1px solid var(--rule); border-radius: 999px; padding: 14px 18px; outline: none; }
+  .ask input::placeholder { color: var(--faint); }
+  .ask input:focus { border-color: var(--rule-hi); }
+  .send { width: 50px; height: 50px; flex: none; border-radius: 50%; background: var(--text); color: var(--bg);
+    display: grid; place-items: center; }
+  .send svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .send.busy svg { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .ask .note { margin: 10px 6px 0; font-size: 13px; color: var(--dim); }
+  .ask .note:empty { display: none; }
+  .plan { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 2px 0; }
+  .plan:empty { display: none; }
+  .chip { padding: 7px 12px; border-radius: 999px; background: var(--raised); border: 1px solid var(--rule);
+    font-size: 13px; color: var(--dim); transition: background-color .2s, color .2s; }
+  .chip.now { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .chip.done { color: var(--faint); text-decoration: line-through; }
+  .plan-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .plan-actions[hidden] { display: none; }
+  .plan-actions button { flex: 1; padding: 13px; border-radius: 999px; font-weight: 700; font-size: 15px; }
+  .run { background: var(--text); color: var(--bg); }
+  .cancel { background: var(--raised); border: 1px solid var(--rule); }
+  .auto { display: flex; align-items: center; justify-content: space-between; margin: 12px 6px 2px;
+    font-size: 13px; color: var(--dim); }
+  .switch { position: relative; width: 44px; height: 26px; border-radius: 999px; background: var(--raised);
+    border: 1px solid var(--rule-hi); padding: 0; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--dim); transition: transform .25s var(--ease), background-color .2s; }
+  .switch[aria-checked="true"] { background: var(--text); border-color: var(--text); }
+  .switch[aria-checked="true"]::after { transform: translateX(18px); background: var(--bg); }
+  .ask.off form, .ask.off .auto, .ask.off .kind { opacity: .35; pointer-events: none; }
+  .kind { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; margin-bottom: 10px;
+    border-radius: 999px; background: var(--raised); }
+  .kind::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px);
+    border-radius: 999px; background: var(--rule-hi); transition: transform .3s var(--ease); }
+  .kind[data-kind="loop"]::before { transform: translateX(100%); }
+  .kind button { position: relative; z-index: 1; background: none; padding: 9px; border-radius: 999px;
+    font-size: 14px; font-weight: 600; color: var(--dim); }
+  .kind button[aria-pressed="true"] { color: var(--text); }
+  .log { list-style: none; margin: 10px 2px 0; padding: 0; display: grid; gap: 6px; }
+  .log:empty { display: none; }
+  .log li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: baseline; padding: 9px 12px;
+    border-radius: 16px; background: var(--raised); font-size: 13px; color: var(--dim); }
+  .log li b { color: var(--text); font-weight: 600; }
+  .log li .n { color: var(--faint); font-size: 12px; }
+  .log li.end { color: var(--text); }
+  .ask[data-kind="loop"] .auto { display: none; }
+
+  .msg { font-size: 13px; color: var(--dim); text-align: center; min-height: 1.4em; }
+  .msg.err { color: var(--hostile); }
+  #diag { font-size: 11px; color: var(--faint); }
+
+  @media (max-width: 360px) { .pad { transform: scale(.88); margin: -16px 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .sweep { animation: none !important; } .blip, .modes::before, button, .switch::after { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="missionName">ROVER1</h1>
+    <div class="clock" id="clock">00:00:00</div>
+  </header>
+  <div class="bar">
+    <span class="link"><span class="dot" id="dot"></span><span id="connText">Not connected</span></span>
+    <span class="age" id="linkAge">Mission time</span>
+  </div>
+
+  <div class="views" id="missions" role="group" aria-label="Mission" hidden></div>
+  <div class="delay" id="delayRow">
+    <span>Comms delay<small class="transit" id="transit">Off: commands arrive instantly</small></span>
+    <button class="switch" id="delaySwitch" role="switch" aria-checked="false" aria-label="Simulated radio delay" type="button"></button>
+  </div>
+
+  <section class="scope" id="scope" data-mode="" data-view="surface">
+    <div class="views" role="group" aria-label="View">
+      <button type="button" data-view="surface" aria-pressed="true">Surface</button>
+      <button type="button" data-view="radar" aria-pressed="false">Radar</button>
+    </div>
+    <div class="surface"><canvas id="surfaceCanvas" aria-label="Simulated surface view built from the car's sensor"></canvas>
+      <span class="tag" id="surfaceTag">Simulated from sensor data</span></div>
+    <svg viewBox="0 0 300 168" aria-label="What the car's sensor sees">
+      <path class="wedge" d="M150 158 L19.9 82.9 A150 150 0 0 1 280.1 82.9 Z"/>
+      <path class="ring" d="M106.7 133 A50 50 0 0 1 193.3 133"/>
+      <path class="ring" d="M63.4 108 A100 100 0 0 1 236.6 108"/>
+      <path class="ring" d="M19.9 82.9 A150 150 0 0 1 280.1 82.9"/>
+      <line class="tick" x1="150" y1="158" x2="150" y2="8"/>
+      <line class="tick" x1="150" y1="158" x2="43.9" y2="51.9"/>
+      <line class="tick" x1="150" y1="158" x2="256.1" y2="51.9"/>
+      <path class="stop-ring" id="stopRing" d="M122.3 142 A32 32 0 0 1 177.7 142"/>
+      <text class="ring-label" x="197" y="142">50 cm</text>
+      <text class="ring-label" x="240" y="117">1 m</text>
+      <text class="ring-label" x="262" y="96">1.5 m</text>
+      <g class="outline" id="outline"><path class="free" id="free" d=""/><g id="echoes"></g></g>
+      <line class="sweep" id="sweep" x1="150" y1="158" x2="150" y2="10"/>
+      <circle class="blip far" id="blipLeft"  r="6" cx="150" cy="158"/>
+      <circle class="blip far" id="blipAhead" r="6" cx="150" cy="158"/>
+      <circle class="blip far" id="blipRight" r="6" cx="150" cy="158"/>
+      <path class="car" d="M150 150 L157 164 L150 160 L143 164 Z"/>
+    </svg>
+    <div class="readout">
+      <div><b id="left">–</b><span>Left</span></div>
+      <div><b id="ahead">–</b><span>Ahead</span></div>
+      <div><b id="right">–</b><span>Right</span></div>
+    </div>
+    <button class="look" id="look" data-cmd="scan" aria-label="Look around: sweep the sensor once">
+      <svg viewBox="0 0 24 24"><path d="M12 12L19 5"/><circle cx="12" cy="12" r="8"/></svg>Look around</button>
+    <div class="nolink">Not connected. Tap Connect to car, then pick ELEGOO BT16.</div>
+  </section>
+
+  <div class="state">
+    <span class="mode" id="mode">Waiting for the car</span>
+    <span class="last" id="last">–</span>
+  </div>
+
+  <button class="connect" id="connect">Connect to car</button>
+
+  <div class="modes" id="modes" data-active="">
+    <button data-cmd="go" data-mode="EXPLORE">Explore</button>
+    <button data-cmd="follow" data-mode="FOLLOW">Follow me</button>
+  </div>
+
+  <div class="drive">
+    <div class="pad">
+      <button data-cmd="fwd" aria-label="Step forward"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
+      <button data-cmd="left" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="stop" data-cmd="pause" data-mode="PAUSED">STOP</button>
+      <button data-cmd="right" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button data-cmd="back" aria-label="Step back"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+    </div>
+  </div>
+
+  <div class="speed">
+    <button data-cmd="slower" aria-label="Slower">−</button>
+    <div class="val"><output id="speed">–</output><span>Top speed</span></div>
+    <button data-cmd="faster" aria-label="Faster">+</button>
+  </div>
+
+  <section class="ask off" id="ask">
+    <div class="kind" id="kind" data-kind="plan" role="group" aria-label="How the model drives">
+      <button type="button" data-kind="plan" aria-pressed="true">Plan</button>
+      <button type="button" data-kind="loop" aria-pressed="false">Live loop</button>
+    </div>
+    <form id="askForm" autocomplete="off">
+      <input id="askText" enterkeyhint="send" placeholder="Tell the car what to do" aria-label="Tell the car what to do">
+      <button class="send" id="askSend" aria-label="Ask"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+    </form>
+    <p class="note" id="askNote">Checking the Mac Mini's offline model…</p>
+    <div class="plan" id="plan"></div>
+    <ol class="log" id="log"></ol>
+    <div class="plan-actions" id="planActions" hidden>
+      <button class="cancel" id="planCancel" type="button">Cancel</button>
+      <button class="run" id="planRun" type="button">Run</button>
+    </div>
+    <div class="auto"><span>Run plans right away</span>
+      <button class="switch" id="autoRun" role="switch" aria-checked="false" aria-label="Run plans right away" type="button"></button></div>
+  </section>
+
+  <div class="msg" id="msg"></div>
+  <div class="msg" id="diag"></div>
+</main>
+
+<script>
+const SERVICE = 0xffe0, NOTIFY = 0xffe1, WRITE = 0xffe2;
+const MODE_LABEL = { EXPLORE: "Exploring", FOLLOW: "Following you", PAUSED: "Stopped", MANUAL: "Manual" };
+const $ = id => document.getElementById(id);
+let device = null, writer = null, buf = "", queue = Promise.resolve(), wantConnected = false;
+const EVENT_LABEL = { "cruising": "Path clear", "following": "Tracking nearest object",
+  "looking for you": "Searching for target", "starting": "Standing by", "step done": "Step complete",
+  "manual": "Manual step", "paused by command": "Stopped from phone", "Blocked": "Obstacle, turning away",
+  "Stuck": "Stuck, backing out", "edge, not following": "Edge ahead, holding" };
+let stopCm = 32, moveMs = 600, turnMs = 250, missionStart = null, lastPacket = 0;
+let pendingScan = null, scanWaiter = null;
+
+setInterval(() => {
+  if (missionStart) {
+    const t = Math.floor((Date.now() - missionStart) / 1000);
+    $("clock").textContent = [t / 3600, (t % 3600) / 60, t % 60].map(n => String(Math.floor(n)).padStart(2, "0")).join(":");
+  }
+  if (writer && lastPacket) {
+    const age = Date.now() - lastPacket;
+    $("dot").className = "dot " + (age < 2000 ? "on" : "stale");
+    $("linkAge").textContent = age < 2000 ? "Telemetry live" : `No data for ${Math.round(age / 1000)} s`;
+  }
+}, 500);
+
+// ---- Radar scope ----
+const CX = 150, CY = 158, MAX_CM = 150;
+const BEARING = { left: -45, ahead: 0, right: 45 };
+function polar(cm, deg) {
+  const r = Math.min(cm, MAX_CM), a = deg * Math.PI / 180;
+  return [CX + r * Math.sin(a), CY - r * Math.cos(a)];
+}
+function arc(cm) {
+  const [x1, y1] = polar(cm, -60), [x2, y2] = polar(cm, 60);
+  return `M${x1.toFixed(1)} ${y1.toFixed(1)} A${cm} ${cm} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+}
+function threat(cm) { return cm < stopCm ? "near" : cm < 100 ? "caution" : "clear"; }
+const COLOR = { near: "var(--hostile)", caution: "var(--caution)", clear: "var(--clear)" };
+function plot(zone, cm) {
+  const dot = $("blip" + zone[0].toUpperCase() + zone.slice(1)), out = $(zone);
+  if (cm == null) { dot.classList.add("far"); out.textContent = "–"; out.className = ""; return; }
+  const far = cm >= 300, t = threat(cm);
+  out.textContent = far ? "far" : cm; out.className = far ? "clear" : t;
+  dot.classList.toggle("far", far);
+  if (!far) { const [x, y] = polar(cm, BEARING[zone]); dot.setAttribute("cx", x); dot.setAttribute("cy", y);
+              dot.style.fill = COLOR[t]; }
+}
+
+let MISSIONS = { rover1: { name: "ROVER1", label: "Garden", dir: "garden", rock: "obstacle", n: 6, look: "garden" } };
+
+// ---- Surface view: a simulated drive (garden, or other scenery) built from real telemetry ----
+// Pose comes from dead reckoning (commands + calibrated speed). Rocks sit where the sensor got echoes.
+const sim = (() => {
+  const cv = $("surfaceCanvas"), ctx = cv.getContext("2d");
+  const CM_S = 36, SPIN = 4, CAM_BACK = 110, CAM_H = 45, FAR = 450;
+  let wheel = { l: 0, r: 0, t: 0 }, turnPwm = 160, lastFrame = 0, pose = { x: 0, y: 0, h: 0 }, turnPose = { dir: "", until: 0 }, motion = null, rocks = [], live = {}, freeDrive = false, beamT = 0;
+  const hash = (a, b) => { let n = (a * 374761393 + b * 668265263) | 0; n = (n ^ (n >> 13)) * 1274126177; return ((n ^ (n >> 16)) >>> 0) / 4294967296; };
+  const fwdV = h => [Math.sin(h), Math.cos(h)], rightV = h => [Math.cos(h), -Math.sin(h)];
+  // Photo assets per mission (Gemini, prepared by tools/scenery_assets.swift). Missing ones fall back to drawings.
+  let IMG = {}, M = Object.values(MISSIONS)[0], pano = null, groundPat = null;
+  const ok = i => i && i.complete && i.naturalWidth > 0;
+  const HZ = 0.47, TILE_CM = 150;          // horizon line in the panorama (fraction of height); ground tile size
+  function loadSet(key) {
+    M = MISSIONS[key] || Object.values(MISSIONS)[0]; IMG = {}; pano = null; groundPat = null;
+    for (const n of ["horizon.jpg", "ground.jpg", ...(M.sky ? [M.sky + ".png"] : []), "rover-straight.png", "rover-left.png", "rover-right.png",
+                     ...Array.from({ length: M.n }, (_, i) => M.rock + (i + 1) + ".png")]) {
+      const i = new Image(); i.src = `assets/${M.dir}/${n}`; IMG[n.split(".")[0]] = i;
+    }
+    const mine = IMG;
+    IMG.horizon.onload = () => {           // fade the panorama's foreground into the textured ground
+      if (IMG !== mine) return;
+      const i = mine.horizon, c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight;
+      const x = c.getContext("2d"); x.drawImage(i, 0, 0);
+      const g = x.createLinearGradient(0, 0, 0, c.height);
+      g.addColorStop(0, "#000"); g.addColorStop(HZ + 0.12, "#000"); g.addColorStop(Math.min(1, HZ + 0.4), "rgba(0,0,0,0)");
+      x.globalCompositeOperation = "destination-in"; x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); pano = c;
+    };
+    IMG.ground.onload = () => { if (IMG === mine) groundPat = ctx.createPattern(mine.ground, "repeat"); };
+  }
+  const stars = Array.from({ length: 140 }, (_, i) => [hash(i, 7) * Math.PI * 2, hash(i, 11), 1 + hash(i, 13) * 1.2]);
+
+  function toWorld(cm, bearingDeg) {
+    const b = bearingDeg * Math.PI / 180, f = fwdV(pose.h), r = rightV(pose.h);
+    return [pose.x + f[0] * cm * Math.cos(b) + r[0] * cm * Math.sin(b), pose.y + f[1] * cm * Math.cos(b) + r[1] * cm * Math.sin(b)];
+  }
+  function addScan(scan) {
+    const now = Date.now();
+    for (const [a, cm] of Object.entries(scan)) {
+      if (cm >= 300) continue;
+      const [x, y] = toWorld(cm + 6, 90 - a);
+      if (!rocks.some(k => Math.hypot(k.x - x, k.y - y) < 9)) rocks.push({ x, y, t: now, s: 10 + hash(Math.round(x), Math.round(y)) * 8 });
+    }
+    if (rocks.length > 500) rocks = rocks.slice(-500);
+  }
+  function step(dir) {
+    const turn = dir === "left" || dir === "right";
+    if (turn) turnPose = { dir, until: performance.now() + turnMs + 700 };   // keep the turned image up a moment
+    motion = { dir, t0: performance.now(), dur: turn ? turnMs : moveMs, from: { ...pose },
+      dist: (dir === "back" ? -1 : 1) * Math.max(0, CM_S * moveMs / 1000 - SPIN),
+      ang: (dir === "left" ? -1 : 1) * Math.PI / 4 };
+  }
+  function status(mode, l, a, r, last, pwm) {
+    const free = mode === "EXPLORE" || mode === "FOLLOW";
+    if (free !== freeDrive) { freeDrive = free; motion = null; }
+    live = { left: l, ahead: a, right: r, t: Date.now() };
+    wheel = pwm ? { l: pwm[0], r: pwm[1], t: performance.now() } : { l: 0, r: 0, t: 0 };
+    if (free) {                                         // build the map from live readings while the car drives itself
+      for (const [cm, deg] of [[l, -45], [a, 0], [r, 45]]) {
+        if (cm == null || cm >= 250) continue;
+        const [x, y] = toWorld(cm + 6, deg);
+        if (!rocks.some(k => Math.hypot(k.x - x, k.y - y) < 12)) rocks.push({ x, y, t: Date.now(), s: 10 + hash(Math.round(x), Math.round(y)) * 8 });
+      }
+      if (rocks.length > 500) rocks = rocks.slice(-500);
+    }
+    if (/won't drive/.test(last) && motion && motion.dir === "forward") motion = null;
+  }
+  function beam() { beamT = performance.now(); }
+  function setTurn(v) { turnPwm = v; }
+  // wheel speed (cm/s) from motor PWM: motors stall below ~40; fits the tape runs (130 = 36, 200 = 58-64, 255 = 82-86 cm/s)
+  const wheelCm = p => Math.sign(p) * Math.max(0, Math.abs(p) - 40) * 0.4;
+
+  function project(wx, wy, wz, cam) {   // world cm -> screen px (null if behind the camera)
+    const dx = wx - cam.x, dy = wy - cam.y, f = fwdV(pose.h), r = rightV(pose.h);
+    const z = dx * f[0] + dy * f[1], x = dx * r[0] + dy * r[1];
+    if (z < 8) return null;
+    return [cam.cx + cam.fl * x / z, cam.hy + cam.fl * (CAM_H - wz) / z, z];
+  }
+
+  function frame(now) {
+    const dt = Math.min(0.1, (now - (lastFrame || now)) / 1000); lastFrame = now;
+    if (freeDrive && wheel.t && now - wheel.t < 1000) {   // dead reckoning from the reported wheel speeds
+      const vl = wheelCm(wheel.l), vr = wheelCm(wheel.r), v = (vl + vr) / 2;
+      const spin = Math.max(1, 2 * wheelCm(turnPwm)) * turnMs / 1000 / (Math.PI / 4);   // effective track width (cm), from turnms = 45°
+      const w = (vl - vr) / spin;                          // rad/s, positive = turning right
+      pose = { x: pose.x + Math.sin(pose.h) * v * dt, y: pose.y + Math.cos(pose.h) * v * dt, h: pose.h + w * dt };
+      if (Math.abs(w) > 0.6) turnPose = { dir: w > 0 ? "right" : "left", until: now + 200 };
+    }
+    if (motion) {                                       // dead-reckoning animation
+      const k = Math.min(1, (now - motion.t0) / motion.dur), e = k * k * (3 - 2 * k), m = motion;
+      if (m.dir === "left" || m.dir === "right") pose = { ...m.from, h: m.from.h + m.ang * e };
+      else { const f = fwdV(m.from.h); pose = { x: m.from.x + f[0] * m.dist * e, y: m.from.y + f[1] * m.dist * e, h: m.from.h }; }
+      if (k >= 1) motion = null;
+    }
+    const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+    if (!W) return requestAnimationFrame(frame);
+    if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const f = fwdV(pose.h), fl = W * 0.62, hy = H * 0.30;
+    const cam = { x: pose.x - f[0] * CAM_BACK, y: pose.y - f[1] * CAM_BACK, cx: W / 2, hy, fl };
+
+    // sky, ground, horizon, stars and sky object (all turn with the rover's heading)
+    const look = M.look || "space", daylight = look !== "space";   // any scene other than space has a daytime sky
+    const SKY = { desert: ["#6f8fae", "#d9cdb4"], garden: ["#6fa3d8", "#dcebf7"] }[look];
+    if (SKY) { const sk = ctx.createLinearGradient(0, 0, 0, hy); sk.addColorStop(0, SKY[0]); sk.addColorStop(1, SKY[1]); ctx.fillStyle = sk; }
+    else ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, W, H);
+    const r = rightV(pose.h);
+    if (groundPat) {                                    // textured ground, one perspective-correct row at a time
+      const S = TILE_CM / IMG.ground.naturalWidth, cr = cam.x * r[0] + cam.y * r[1], cf = cam.x * f[0] + cam.y * f[1];
+      for (let y = Math.ceil(hy + 1); y < H; y++) {
+        const z = fl * CAM_H / (y - hy); if (z > 700) continue;
+        const A = fl / z, kk = -fl * CAM_H / (z * z);
+        groundPat.setTransform(new DOMMatrix([A * S * r[0], kk * S * f[0], A * S * r[1], kk * S * f[1], W / 2 - A * cr, y + kk * (-cf - z)]));
+        ctx.fillStyle = groundPat; ctx.fillRect(0, y, W, 1.05);
+      }
+    } else {
+      const g = ctx.createLinearGradient(0, hy, 0, H);
+      if (look === "garden") { g.addColorStop(0, "#7da356"); g.addColorStop(1, "#4f7a33"); }
+      else if (look === "desert") { g.addColorStop(0, "#b9a27c"); g.addColorStop(1, "#8a7353"); }
+      else { g.addColorStop(0, "#2a2a2c"); g.addColorStop(0.35, "#4a4a4c"); g.addColorStop(1, "#6d6c6a"); }
+      ctx.fillStyle = g; ctx.fillRect(0, hy, W, H - hy);
+    }
+    if (pano) {                                         // 360° panorama, scrolled by heading
+      const PW = 2 * Math.PI * fl, PH = PW * pano.height / pano.width, top = hy - HZ * PH;
+      const x0 = W / 2 - (((pose.h % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI) * PW;
+      for (const dx of [-PW, 0, PW]) if (x0 + dx < W && x0 + dx + PW > 0) ctx.drawImage(pano, x0 + dx, top, PW, PH);
+    }
+    for (const [az, el, sz] of daylight ? [] : stars) {
+      let rel = ((az - pose.h + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      if (Math.abs(rel) > 1.2) continue;
+      const sy = hy - 6 - el * (hy - 10); if (pano && sy > hy - 16) continue;
+      ctx.fillStyle = `rgba(242,243,245,${0.35 + el * 0.5})`;
+      ctx.fillRect(W / 2 + fl * Math.tan(rel), sy, sz, sz);
+    }
+    const eRel = ((0.35 - pose.h + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    if (Math.abs(eRel) < 1.1) {
+      const ex = W / 2 + fl * Math.tan(eRel), ey = hy * 0.42, er = 11;
+      if (M.sky && ok(IMG[M.sky])) ctx.drawImage(IMG[M.sky], ex - er * 1.3, ey - er * 1.3, er * 2.6, er * 2.6);
+      else if (!daylight) {
+        ctx.fillStyle = "#3d6fb6"; ctx.beginPath(); ctx.arc(ex, ey, er, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(240,244,250,.85)"; ctx.beginPath(); ctx.arc(ex - 3, ey - 3, er * 0.55, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.beginPath(); ctx.arc(ex + 5, ey, er, -Math.PI / 2, Math.PI / 2); ctx.fill();
+      }
+    }
+
+    // craters: fixed in the world (hashed grid), so they slide and turn as the rover moves
+    const CELL = 45, cxC = Math.floor(pose.x / CELL), cyC = Math.floor(pose.y / CELL), R = Math.ceil(FAR / CELL);
+    const craters = [];
+    for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) {
+      const gx = cxC + i, gy = cyC + j, hv = hash(gx, gy);
+      if (groundPat || hv > 0.45) continue;
+      const wx = (gx + hash(gx, gy + 99)) * CELL, wy = (gy + hash(gx + 99, gy)) * CELL, rad = (groundPat ? 8 : 3) + hash(gy, gx) * 14;
+      const p = project(wx, wy, 0, cam);
+      if (p && p[2] < FAR) craters.push([p, rad]);
+    }
+    craters.sort((a, b) => b[0][2] - a[0][2]);
+    for (const [[sx, sy, z], rad] of craters) {
+      const rx = fl * rad / z, ry = rx * CAM_H / z * 1.4, fade = Math.max(0, 1 - z / FAR);
+      ctx.fillStyle = `rgba(20,20,22,${0.35 * fade})`; ctx.beginPath(); ctx.ellipse(sx, sy, rx, Math.max(0.6, ry), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = `rgba(170,170,165,${0.35 * fade})`; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(sx, sy + ry * 0.25, rx, Math.max(0.6, ry), 0, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    }
+
+    // sensor beam during a sweep (about 2.8 s from right to left)
+    const bk = (now - beamT) / 2800;
+    if (beamT && bk < 1) {
+      const deg = 60 - 120 * bk, a0 = (deg - 8) * Math.PI / 180, a1 = (deg + 8) * Math.PI / 180;
+      const pts = [[pose.x, pose.y], ...[a0, a1].map(a => toWorld(150, a * 180 / Math.PI))].map(([x, y]) => project(x, y, 0, cam));
+      if (pts.every(Boolean)) { ctx.fillStyle = "rgba(242,243,245,.10)"; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.fill(); }
+    }
+
+    // rocks = real echoes (older ones fade); live zone readings as beacons
+    const items = [];
+    for (const k of rocks) { const p = project(k.x, k.y, 0, cam); if (p && p[2] < FAR) items.push([p, k]); }
+    items.sort((a, b) => b[0][2] - a[0][2]);
+    for (const [[sx, sy, z], k] of items) {
+      const dist = Math.hypot(k.x - pose.x, k.y - pose.y), age = (Date.now() - k.t) / 60000;
+      const w = fl * k.s / z, h = w * 0.8, op = Math.max(0.35, 1 - age);
+      ctx.fillStyle = `rgba(0,0,0,${0.35 * op})`; ctx.beginPath(); ctx.ellipse(sx + w * 0.3, sy, w * 0.9, w * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+      const spr = IMG[M.rock + (1 + Math.floor(hash(Math.round(k.x), Math.round(k.y) + 7) * M.n))];
+      if (ok(spr)) {
+        if (dist < 100) { ctx.fillStyle = dist < stopCm ? `rgba(255,59,48,${0.55 * op})` : `rgba(240,170,60,${0.4 * op})`;
+          ctx.beginPath(); ctx.ellipse(sx, sy, w * 0.75, w * 0.2, 0, 0, Math.PI * 2); ctx.fill(); }
+        const sh = w * spr.naturalHeight / spr.naturalWidth;
+        ctx.globalAlpha = op; ctx.drawImage(spr, sx - w / 2, sy - sh * 0.92, w, sh); ctx.globalAlpha = 1;
+        continue;
+      }
+      ctx.fillStyle = dist < stopCm ? `rgba(255,59,48,${op})` : dist < 100 ? `rgba(196,150,70,${op})` : `rgba(150,148,142,${op})`;
+      ctx.beginPath(); ctx.moveTo(sx - w / 2, sy); ctx.lineTo(sx - w * 0.38, sy - h * 0.8); ctx.lineTo(sx - w * 0.05, sy - h);
+      ctx.lineTo(sx + w * 0.4, sy - h * 0.7); ctx.lineTo(sx + w / 2, sy); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = `rgba(255,255,255,${0.18 * op})`; ctx.beginPath(); ctx.moveTo(sx - w * 0.38, sy - h * 0.8); ctx.lineTo(sx - w * 0.05, sy - h); ctx.lineTo(sx - w * 0.1, sy - h * 0.5); ctx.closePath(); ctx.fill();
+    }
+    if (live.t && Date.now() - live.t < 3000) {
+      for (const [zone, deg] of [["left", -45], ["ahead", 0], ["right", 45]]) {
+        const cm = live[zone]; if (cm == null || cm >= 300) continue;
+        const [x, y] = toWorld(cm, deg), p = project(x, y, 0, cam), top = project(x, y, 40, cam);
+        if (!p || !top) continue;
+        const col = cm < stopCm ? "#ff3b30" : cm < 100 ? "#ffb02e" : "#f2f3f5";      // live readings: bright beacons
+        ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.beginPath(); ctx.ellipse(p[0], p[1], 7, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(top[0], top[1]); ctx.stroke();
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(top[0], top[1], 6, 0, Math.PI * 2); ctx.fill();
+        ctx.font = "600 12px system-ui"; ctx.textAlign = "center"; ctx.fillText(Math.round(cm) + " cm", top[0], top[1] - 10);
+      }
+    }
+
+    // the rover, seen from behind
+    const base = project(pose.x, pose.y, 0, cam);
+    if (base) {
+      const [bx, by] = base, w = fl * 30 / CAM_BACK, h = w * 0.42;
+      ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.beginPath(); ctx.ellipse(bx, by + 2, w * 0.7, h * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+      const turning = now < turnPose.until ? turnPose.dir : "straight";
+      const rv = ok(IMG["rover-" + turning]) ? IMG["rover-" + turning] : IMG["rover-straight"];
+      if (ok(rv)) { const rw = w * 1.25, rh = rw * rv.naturalHeight / rv.naturalWidth; ctx.drawImage(rv, bx - rw / 2, by - rh * 0.9, rw, rh); }
+      else { ctx.fillStyle = "#1a1a1a"; for (const sxw of [-0.62, 0.42]) ctx.fillRect(bx + w * sxw, by - h * 0.55, w * 0.2, h * 0.75);
+      ctx.fillStyle = "#e9e9e7"; ctx.fillRect(bx - w * 0.42, by - h * 0.95, w * 0.84, h * 0.6);
+      ctx.fillStyle = "#c9a227"; ctx.fillRect(bx - w * 0.42, by - h * 0.42, w * 0.84, h * 0.08);
+      ctx.fillStyle = "#2b2b2b"; ctx.fillRect(bx - w * 0.12, by - h * 1.25, w * 0.24, h * 0.32); }
+    }
+    $("surfaceTag").textContent = freeDrive ? "Estimated from wheel speeds (drifts over time)"
+      : delayOn ? `Simulated, as ground control sees it (${ONE_WAY_MS / 1000} s old)` : "Simulated from sensor data";
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  return { addScan, step, status, beam, loadSet, setTurn };
+})();
+
+// Versions of the page (name, scenery folder, optional radio delay) come from missions.json;
+// a private missions.local.json, when present, replaces it.
+function setMission(key) {
+  if (!MISSIONS[key]) key = Object.keys(MISSIONS)[0];
+  const m = MISSIONS[key];
+  document.body.dataset.mission = key; $("missionName").textContent = m.name; document.title = m.name;
+  document.querySelectorAll("#missions button").forEach(x => x.setAttribute("aria-pressed", x.dataset.mission === key));
+  if (m.delayMs) { document.body.dataset.delay = "1"; ONE_WAY_MS = m.delayMs; showTransit(); }
+  else { delete document.body.dataset.delay; if (delayOn) $("delaySwitch").click(); }
+  localStorage.setItem("robo-mission", key); sim.loadSet(key);
+}
+async function loadMissions() {
+  for (const f of ["missions.local.json", "missions.json"]) {
+    try { const r = await fetch(f, { cache: "no-store" }); if (r.ok) { MISSIONS = await r.json(); break; } } catch (e) {}
+  }
+  const box = $("missions"), keys = Object.keys(MISSIONS);
+  box.innerHTML = ""; box.hidden = keys.length < 2;
+  for (const k of keys) {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.mission = k; b.textContent = MISSIONS[k].label || MISSIONS[k].name;
+    b.addEventListener("click", () => setMission(k)); box.appendChild(b);
+  }
+  setMission(localStorage.getItem("robo-mission"));
+}
+
+document.querySelectorAll(".scope .views button").forEach(b => b.addEventListener("click", () => {
+  $("scope").dataset.view = b.dataset.view; localStorage.setItem("robo-view", b.dataset.view);
+  document.querySelectorAll(".scope .views button").forEach(x => x.setAttribute("aria-pressed", x === b));
+}));
+if (localStorage.getItem("robo-view") === "radar") document.querySelector('.views [data-view="radar"]').click();
+
+// Scan outline: shaded = open space the sensor saw, dots = real echoes (servo angle 90 = ahead, lower = right)
+let outlineAt = 0;
+function drawOutline(scan) {
+  const pts = Object.entries(scan).map(([a, cm]) => [90 - +a, +cm]).sort((p, q) => p[0] - q[0]);
+  const edge = pts.map(([deg, cm]) => polar(Math.min(cm, MAX_CM), deg).map(v => v.toFixed(1)).join(" "));
+  $("free").setAttribute("d", `M${CX} ${CY} L${edge.join(" L")} Z`);
+  $("echoes").replaceChildren(...pts.filter(([, cm]) => cm < 300).map(([deg, cm]) => {
+    const c = document.createElementNS("http://www.w3.org/2000/svg", "circle"), [x, y] = polar(cm, deg);
+    c.setAttribute("class", "echo"); c.setAttribute("r", cm > MAX_CM ? 1.6 : 2.6);
+    c.setAttribute("cx", x.toFixed(1)); c.setAttribute("cy", y.toFixed(1)); c.style.fill = COLOR[threat(cm)];
+    return c;
+  }));
+  outlineAt = Date.now(); $("outline").classList.remove("stale"); $("look").classList.remove("busy");
+}
+setInterval(() => { if (outlineAt && Date.now() - outlineAt > 10000) $("outline").classList.add("stale"); }, 1000);
+
+function setMsg(text, err = false) { $("msg").textContent = text; $("msg").className = "msg" + (err ? " err" : ""); }
+function setConnected(on) {
+  $("dot").className = "dot" + (on ? " on" : "");
+  $("connText").textContent = on ? "Linked over Bluetooth" : (wantConnected ? "Reconnecting" : "Not connected");
+  $("clock").classList.toggle("live", on);
+  if (on && !missionStart) missionStart = Date.now();
+  if (!on) $("linkAge").textContent = wantConnected ? "Link lost" : "Mission time";
+  $("connect").style.display = on ? "none" : "";
+  $("scope").classList.toggle("linked", on);
+  document.querySelectorAll("button[data-cmd]").forEach(b => b.disabled = !on);
+  if (!on) { $("scope").dataset.mode = ""; cancelPlan(); }
+  refreshPlanButtons();
+}
+
+function showMode(mode) {
+  $("mode").textContent = MODE_LABEL[mode] || mode;
+  $("scope").dataset.mode = mode;
+  $("modes").dataset.active = mode;
+  document.querySelectorAll("button[data-mode]").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+}
+
+function onLine(line) {
+  if (line.startsWith("MODE ")) return showMode(line.slice(5).trim());
+  if (line.startsWith("SCAN ")) {
+    pendingScan = Object.fromEntries(line.slice(5).trim().split(/\s+/).map(p => p.split(":").map(Number)));
+    drawOutline(pendingScan);
+    sim.addScan(pendingScan);
+    return;
+  }
+  const stepOk = line.match(/^OK step (forward|back|left|right)/);
+  if (stepOk) { sim.step(stepOk[1]); return; }
+  const set = line.match(/^(?:OK )?(stop|move|turnms|turn) = (\d+)/);
+  if (set) {
+    const v = +set[2];
+    if (set[1] === "stop") { stopCm = v; $("stopRing").setAttribute("d", arc(stopCm)); }
+    if (set[1] === "move") moveMs = v;
+    if (set[1] === "turnms") turnMs = v;
+    if (set[1] === "turn") sim.setTurn(v);
+    return;
+  }
+  const m = line.match(/^(EXPLORE|FOLLOW|PAUSED|MANUAL)\b/);
+  if (m && line.includes("ahead=")) {
+    lastPacket = Date.now();
+    showMode(m[1]);
+    const val = k => { const v = (line.match(new RegExp(k + "=(\\d+)")) || [])[1]; return v == null ? null : +v; };
+    for (const k of ["left", "ahead", "right"]) plot(k, val(k));
+    const sp = val("speed"); if (sp != null) $("speed").textContent = sp;
+    if (pendingScan && scanWaiter) { scanWaiter({ scan: pendingScan, inPath: val("ahead") }); scanWaiter = null; }
+    pendingScan = null;
+    const last = (line.split("last:")[1] || "").trim();
+    const pw = line.match(/pwm=(-?\d+),(-?\d+)/);
+    sim.status(m[1], val("left"), val("ahead"), val("right"), last, pw ? [+pw[1], +pw[2]] : null);
+    $("last").textContent = EVENT_LABEL[last] || last || "–";
+    return;
+  }
+  const sp = line.match(/^OK speed = (\d+)/); if (sp) { $("speed").textContent = sp[1]; return; }
+  if (/^(Blocked|Stuck|Edge)/.test(line)) $("last").textContent = EVENT_LABEL[line] || line;
+}
+
+// ---- Comms delay (per mission: delayMs each way, set in missions.json) ----
+let ONE_WAY_MS = 1300;
+let delayOn = false, inTransit = 0;
+function showTransit() {
+  $("transit").textContent = !delayOn ? "Off: commands arrive instantly"
+    : inTransit ? `${inTransit} signal${inTransit > 1 ? "s" : ""} in transit` : `On: ${ONE_WAY_MS / 1000} s each way, ${2 * ONE_WAY_MS / 1000} s round trip`;
+}
+function transit(fn) {
+  if (!delayOn) return fn();
+  inTransit++; showTransit();
+  setTimeout(() => { inTransit--; showTransit(); fn(); }, ONE_WAY_MS);
+}
+$("delaySwitch").addEventListener("click", () => {
+  delayOn = !delayOn; $("delaySwitch").setAttribute("aria-checked", delayOn); $("delayRow").classList.toggle("on", delayOn); showTransit();
+});
+
+function onData(event) {
+  const chunk = new TextDecoder().decode(event.target.value);
+  transit(() => handleChunk(chunk));
+}
+function handleChunk(chunk) {
+  buf += chunk;
+  let i;
+  while ((i = buf.indexOf("\n")) >= 0) {
+    const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+    if (line) onLine(line);
+  }
+}
+
+// BLE writes must not overlap, so every send goes through one queue.
+function send(text) {
+  if (delayOn) return new Promise(res => transit(() => res(sendNow(text))));
+  return sendNow(text);
+}
+function sendNow(text) {
+  if (text === "scan") sim.beam();
+  queue = queue.then(async () => {
+    if (!writer) return;
+    const data = new TextEncoder().encode(text + "\n");
+    for (let i = 0; i < data.length; i += 20) await writer.writeValueWithoutResponse(data.slice(i, i + 20));
+  }).catch(e => setMsg("Send failed: " + e.message, true));
+  return queue;
+}
+
+async function attach() {
+  const server = await device.gatt.connect();
+  const svc = await server.getPrimaryService(SERVICE);
+  const notify = await svc.getCharacteristic(NOTIFY);
+  writer = await svc.getCharacteristic(WRITE);
+  await notify.startNotifications();
+  notify.addEventListener("characteristicvaluechanged", onData);
+  setConnected(true); setMsg("");
+  await send("stop");      // stop distance for the red ring
+  await send("move");      // step lengths, so plans wait the right time between steps
+  await send("turnms");
+  await send("turn");      // turn speed, to estimate how fast the car spins while exploring
+  await send("watch");     // car streams its status twice a second
+}
+
+async function connect() {
+  if (!navigator.bluetooth) {
+    setMsg(window.isSecureContext
+      ? "This browser has no Bluetooth support. Use Chrome on Android."
+      : "Chrome is blocking Bluetooth because it doesn't treat this page as secure. Check the chrome://flags setting (exact address, Enabled, Relaunch).", true); return;
+  }
+  try {
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [SERVICE] }, { namePrefix: "ELEGOO" }], optionalServices: [SERVICE] });
+    wantConnected = true;
+    device.addEventListener("gattserverdisconnected", onDisconnect);
+    setMsg("Connecting");
+    await attach();
+  } catch (e) {
+    if (e.name !== "NotFoundError") setMsg("Couldn't connect: " + e.message, true);
+  }
+}
+
+async function onDisconnect() {
+  writer = null; setConnected(false);
+  setMsg("Lost the car, probably out of range. Trying again.", true);
+  for (let i = 0; i < 10 && wantConnected && !(device.gatt.connected); i++) {
+    await new Promise(r => setTimeout(r, 1500));
+    try { await attach(); return; } catch (e) {}
+  }
+  if (!device.gatt.connected) setMsg("Couldn't reconnect. Walk closer to the car and tap Connect.", true);
+}
+
+$("connect").addEventListener("click", connect);
+document.querySelectorAll("button[data-cmd]").forEach(b =>
+  b.addEventListener("click", () => {
+    if (navigator.vibrate) navigator.vibrate(b.dataset.cmd === "pause" ? 60 : 15);
+    if (b.dataset.cmd === "scan") b.classList.add("busy");
+    cancelPlan();             // any button takes over from a running plan
+    send(b.dataset.cmd);
+  }));
+
+// ---- Ask: plain English -> plan -> run over Bluetooth ----
+const STEP = { fwd: "Forward", back: "Back", left: "Left", right: "Right", go: "Explore", follow: "Follow",
+  pause: "Stop", faster: "Faster", slower: "Slower", status: "Status" };
+let plan = [], run = null, modelOk = false;
+const autoRun = () => $("autoRun").getAttribute("aria-checked") === "true";
+$("autoRun").setAttribute("aria-checked", localStorage.getItem("robo-autorun") === "1");
+$("autoRun").addEventListener("click", () => {
+  const on = !autoRun(); $("autoRun").setAttribute("aria-checked", on); localStorage.setItem("robo-autorun", on ? "1" : "0");
+});
+
+function label(c) {
+  const [w, n] = c.split(" ");
+  if (w === "wait") return `Wait ${n} s`;
+  if (n != null) return `${w[0].toUpperCase() + w.slice(1)} ${n}`;
+  return STEP[w] || w;
+}
+function drawPlan(i = -1) {
+  $("plan").replaceChildren(...plan.map((c, k) => {
+    const s = document.createElement("span");
+    s.className = "chip" + (k === i ? " now" : k < i ? " done" : ""); s.textContent = label(c); return s;
+  }));
+}
+function refreshPlanButtons() {
+  const looping = run && run.loop;
+  $("planActions").hidden = !plan.length && !looping;
+  $("planRun").hidden = !!looping;
+  $("planRun").disabled = !writer || !!run;
+  $("planRun").textContent = run ? "Running" : writer ? "Run" : "Connect first";
+}
+function cancelPlan() {
+  if (run) { run.cancelled = true; run = null; $("askNote").textContent = "Plan stopped."; }
+  refreshPlanButtons();
+}
+const pause = (ms, r) => new Promise(res => {
+  const end = Date.now() + ms, t = setInterval(() => { if (r.cancelled || Date.now() >= end) { clearInterval(t); res(); } }, 100);
+});
+async function runPlan() {
+  if (!writer || !plan.length || run) return;
+  const r = run = { cancelled: false }; refreshPlanButtons();
+  for (let i = 0; i < plan.length && !r.cancelled; i++) {
+    drawPlan(i);
+    const [w, n] = plan[i].split(" ");
+    if (w === "wait") { await pause(+n * 1000, r); continue; }
+    await send(plan[i]);
+    // a new step cuts off the one in progress, so let each step finish first
+    await pause(w === "fwd" || w === "back" ? moveMs + 350 : w === "left" || w === "right" ? turnMs + 350 : 300, r);
+  }
+  if (!r.cancelled) { drawPlan(plan.length); $("askNote").textContent = "Done."; run = null; }
+  refreshPlanButtons();
+}
+
+// ---- Live loop: observe (scan) -> decide (model) -> act (one step), repeated ----
+let kind = "plan";
+document.querySelectorAll("#kind button").forEach(b => b.addEventListener("click", () => {
+  kind = b.dataset.kind; $("kind").dataset.kind = kind; $("ask").dataset.kind = kind;
+  document.querySelectorAll("#kind button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  $("askText").placeholder = kind === "loop" ? "Give the car a goal" : "Tell the car what to do";
+  $("askNote").textContent = kind === "loop"
+    ? "Try “explore without hitting anything” or “face the most open direction”. Up to 20 steps; STOP ends it."
+    : "Try “explore for 20 seconds, then stop” or “turn around”.";
+}));
+const ACTION_LABEL = { fwd: "Forward", back: "Back", left: "Left", right: "Right", done: "Done" };
+function logRow(n, html, end = false) {
+  const li = document.createElement("li"); if (end) li.className = "end";
+  li.innerHTML = `<span class="n">${n}</span><span>${html}</span>`; $("log").append(li);
+  li.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function scanOnce(r) {
+  return new Promise(res => {
+    const t = setTimeout(() => { scanWaiter = null; res(null); }, delayOn ? 10000 : 6000);
+    scanWaiter = v => { clearTimeout(t); res(v); };
+    send("scan");
+  });
+}
+async function runLoop(goal) {
+  if (!writer || run) return;
+  const r = run = { cancelled: false, loop: true }, history = [];
+  plan = []; drawPlan(); $("log").replaceChildren(); refreshPlanButtons();
+  for (let n = 1; n <= 20 && !r.cancelled; n++) {
+    $("askNote").textContent = `Step ${n}: looking around`;
+    const seen = await scanOnce(r);
+    if (r.cancelled) break;
+    if (!seen) { logRow(n, "No scan came back from the car. Stopped.", true); break; }
+    $("askNote").textContent = `Step ${n}: deciding`;
+    let res = null;
+    for (let tryNo = 0; tryNo < 3 && !res && !r.cancelled; tryNo++) {   // Wi-Fi blips: retry twice
+      if (tryNo) { $("askNote").textContent = `Step ${n}: Wi-Fi hiccup, retrying`; await pause(1200, r); }
+      try {
+        res = await (await fetch("/act", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ goal, scan: seen.scan, in_path: seen.inPath, history }) })).json();
+      } catch (e) {}
+    }
+    if (!res) res = { action: "done", why: "Couldn't reach the Pi after 3 tries (phone Wi-Fi?)." };
+    if (r.cancelled) break;
+    const o = res.obs || {};
+    const sees = o.in_path != null ? `Ahead ${o.in_path >= 300 ? "clear" : o.in_path + " cm"}, ` : "";
+    logRow(n, `${esc(sees)}<b>${ACTION_LABEL[res.action] || esc(res.action)}</b>: ${esc(res.why || "")}`, res.action === "done");
+    if (res.action === "done") break;
+    await send(res.action);
+    history.push(`${res.action} (ahead ${o.in_path})`);
+    await pause(res.action === "fwd" || res.action === "back" ? moveMs + 350 : turnMs + 350, r);
+  }
+  if (!r.cancelled) { $("askNote").textContent = "Loop finished."; run = null; }
+  refreshPlanButtons();
+}
+
+$("askForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const text = $("askText").value.trim();
+  if (!text || !modelOk) return;
+  if (kind === "loop") {
+    if (!writer) { $("askNote").textContent = "Connect to the car first."; return; }
+    cancelPlan(); $("askText").value = ""; $("askText").blur(); runLoop(text); return;
+  }
+  $("log").replaceChildren();
+  cancelPlan(); plan = []; drawPlan(); refreshPlanButtons();
+  $("askSend").classList.add("busy"); $("askNote").textContent = "Thinking…";
+  try {
+    const res = await (await fetch("/ask", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }) })).json();
+    plan = res.commands || [];
+    $("askNote").textContent = res.reply || (plan.length ? "" : "No commands for that.");
+    drawPlan(); refreshPlanButtons();
+    if (plan.length) { $("askText").value = ""; if (autoRun() && writer) runPlan(); }
+  } catch (err) {
+    $("askNote").textContent = "Couldn't reach the Pi. Use the buttons.";
+  }
+  $("askSend").classList.remove("busy");
+});
+$("planRun").addEventListener("click", runPlan);
+$("planCancel").addEventListener("click", () => { if (run && run.loop) send("pause"); cancelPlan(); plan = []; drawPlan(); $("askNote").textContent = ""; refreshPlanButtons(); });
+
+(async () => {
+  try {
+    const h = await (await fetch("/ask/health")).json();
+    modelOk = !!h.ok;
+  } catch (e) {}
+  $("ask").classList.toggle("off", !modelOk);
+  $("askNote").textContent = modelOk ? "Try “explore for 20 seconds, then stop” or “turn around”."
+    : "Plain-English commands need the Mac Mini awake and online. The buttons always work.";
+})();
+
+// Heartbeat: the car stops itself if it hears nothing for `watchdog` seconds (link-loss fault protection)
+setInterval(() => { if (writer) send("hb"); }, 1000);
+
+setConnected(false);
+
+(async () => {
+  const ua = navigator.userAgent;
+  const browser = /SamsungBrowser/.test(ua) ? "Samsung Internet" : /EdgA/.test(ua) ? "Edge"
+    : /Chrome\/(\d+)/.test(ua) ? "Chrome " + ua.match(/Chrome\/(\d+)/)[1] : "other browser";
+  let avail = "n/a";
+  try { if (navigator.bluetooth) avail = (await navigator.bluetooth.getAvailability()) ? "yes" : "no"; } catch (e) { avail = "error"; }
+  $("diag").textContent = `Check: ${browser}, secure=${window.isSecureContext}, bluetooth API=${!!navigator.bluetooth}, adapter=${avail}`;
+})();
+loadMissions();
+</script>
+</body>
+</html>

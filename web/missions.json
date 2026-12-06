@@ -1,0 +1,3 @@
+{
+  "rover1": { "name": "ROVER1", "label": "Garden", "dir": "garden", "rock": "obstacle", "n": 6, "look": "garden" }
+}

@@ -1,0 +1,15 @@
+[Unit]
+Description=Robo car phone page + plain-English helper (LAN only, port 8088)
+After=network-online.target
+
+[Service]
+# Replace YOUR_USER with the Pi user that owns ~/projects/robocar
+User=YOUR_USER
+WorkingDirectory=/home/YOUR_USER/projects/robocar
+EnvironmentFile=-/home/YOUR_USER/projects/robocar/robocar.env
+ExecStart=/usr/bin/python3 /home/YOUR_USER/projects/robocar/serve_nocache.py 8088 /home/YOUR_USER/projects/robocar/web
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

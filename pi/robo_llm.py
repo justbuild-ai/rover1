@@ -1,0 +1,172 @@
+"""Turn a plain-English request into car commands with an offline model on a computer running Ollama.
+Used by serve_nocache.py (POST /ask). Everything the model returns is checked against a whitelist;
+the phone page shows the plan and runs it over Bluetooth. The model never talks to the car directly."""
+import json, os, re, time, urllib.request
+
+# Where the offline model runs (Ollama). Set in robocar.env next to this file (see robocar.env.example).
+OLLAMA = os.environ.get("ROBO_OLLAMA_URL", "http://localhost:11434/api/chat")
+MODEL = os.environ.get("ROBO_MODEL", "gemma4:latest")   # ~2 s per request; qwen3:14b also works but is slower
+
+ACTIONS = {"go", "follow", "pause", "fwd", "back", "left", "right", "faster", "slower", "status"}
+SETTINGS = {  # name: (min, max), same ranges as the firmware
+    "speed": (60, 255), "minspeed": (60, 255), "slow": (20, 200), "steer": (10, 150), "stop": (8, 100),
+    "clear": (20, 200), "gain": (0, 100), "turn": (80, 255), "backup": (0, 2000), "sweepmin": (0, 90),
+    "sweepmax": (90, 180), "sweepstep": (3, 30), "stepms": (20, 300), "width": (5, 50), "stuck": (500, 10000),
+    "follow": (15, 80), "edge": (0, 1), "move": (100, 3000), "turnms": (50, 2000), "trim": (-30, 30)}
+MAX_STEPS, MAX_WAIT = 30, 60
+CM_PER_S = 36.0        # average of sensor runs 2026-12-05 (33 and 40 cm/s), speed 130, trim 15; expect +-20%
+SPINUP_CM = 4.0        # distance lost getting up to speed, per drive step
+DEG_PER_STEP = 45      # one left/right step at turnms 395 (calibrated: 8 steps ~ 360 deg, +/- ~15 deg on carpet)
+MAX_DRIVE_CM = 600
+
+PROMPT = """You turn a person's request into commands for a small robot car. Reply with JSON only:
+{"commands": [...], "reply": "<one short sentence saying what the car will do>"}
+
+Commands (strings, run in order):
+- "go"        explore the room on its own, avoiding obstacles
+- "follow"    follow the nearest object (a person) at a set distance
+- "pause"     stop everything
+- "fwd" / "back"   drive one short step (about 16 cm) forward / backward
+- "left" / "right" turn about 45 degrees in place
+- "faster" / "slower"  change top speed by 10
+- "drive N"   drive straight N centimetres (1-600). Use this for any distance. 1 foot = 30 cm, 1 metre = 100 cm
+- "reverse N" drive backward N centimetres (1-300)
+- "turn left N" / "turn right N"  turn N degrees in place (a full circle / 360 = "turn left 360")
+- "wait N"    wait N seconds (1-60) before the next command
+- "<setting> N" change a setting:
+    speed 60-255 (top speed, normal 130), stop 8-100 (cm, stop this close to things, normal 32),
+    follow 15-80 (cm kept from the person, normal 30), turnms 50-2000 (ms per turn step, 250 = about 45 deg),
+    move 100-3000 (ms per drive step, 600 = about 16 cm / 6 inches),
+    trim -30 to 30 (straight-line correction in %: positive steers right, negative steers left, normal 0)
+
+Rules:
+- For a distance or an angle ALWAYS use drive / reverse / turn. Never use "go" for a distance: "go" starts free exploring.
+- A turn of 90 degrees = two "left" or two "right". Turn around (180 degrees) = four. Spin / full circle (360 degrees) = eight.
+- "follow N" only changes the distance. To also start following, add "follow" after it.
+- "speed N" only changes the speed. It does not start driving.
+
+Examples:
+"follow me from further away" -> ["follow 50", "follow"]
+"turn around" -> ["left", "left", "left", "left"]
+"do a full spin" -> ["turn left 360"]
+"drive 10 feet and do a 360" -> ["drive 300", "turn left 360"]
+"back up half a metre" -> ["reverse 50"]
+"come forward a bit" -> ["fwd", "fwd"]
+"stop" -> ["pause"]
+"it drifts left, set trim 5" -> ["trim 5"]
+- "for N seconds" on a mode = that mode, then "wait N", then "pause".
+- At most 12 commands. If the request is unsafe, unclear or not about driving, return no commands and say why in reply.
+- Never invent commands that are not in the list."""
+
+def clean(cmds):
+    out = []
+    items = [re.sub(r"\s*[:=]\s*|\s+to\s+", " ", str(c).strip().lower()) for c in (cmds if isinstance(cmds, list) else [])]
+    merged = []  # the model sometimes splits "speed 200" into "speed", "200" (or 200)
+    for c in items:
+        if merged and re.fullmatch(r"\d{1,5}", c) and (merged[-1] in SETTINGS.keys() | {"wait", "drive", "reverse"}
+                                                       or re.fullmatch(r"turn (left|right)", merged[-1])):
+            merged[-1] += " " + c
+        else:
+            merged.append(c)
+    for c in merged:
+        if c in ACTIONS:
+            out.append(c); continue
+        t = re.fullmatch(r"turn\s+(left|right)\s+(\d{1,4})", c)
+        if t:   # degrees -> whole 45-degree steps
+            out += [t[1]] * max(1, round(min(int(t[2]), 720) / DEG_PER_STEP)); continue
+        dv = re.fullmatch(r"(drive|reverse)\s+(\d{1,4})", c)
+        if dv:  # centimetres -> timed steps of at most 3 s at the measured speed
+            cm = min(int(dv[2]), MAX_DRIVE_CM if dv[1] == "drive" else 300)
+            step = "fwd" if dv[1] == "drive" else "back"
+            per_step = 3000 / 1000 * CM_PER_S - SPINUP_CM          # most a single 3 s step covers
+            while cm >= 3:
+                part = min(cm, per_step)
+                out += [f"move {max(100, round((part + SPINUP_CM) / CM_PER_S * 1000))}", step]; cm -= part
+            out.append("move 600")      # back to the normal step length
+            continue
+        m = re.fullmatch(r"([a-z]+)\s+(\d{1,5})", c)
+        if m and m[1] == "wait":
+            out.append(f"wait {max(1, min(MAX_WAIT, int(m[2])))}"); continue
+        if m and m[1] in SETTINGS:
+            lo, hi = SETTINGS[m[1]]
+            out.append(f"{m[1]} {max(lo, min(hi, int(m[2])))}"); continue
+        return None, f"The model suggested something the car doesn't know ({c}), so nothing will run."
+    return out[:MAX_STEPS], None
+
+def ask(text, model=MODEL):
+    text = text.strip()[:300]
+    body = {"model": model, "stream": False, "format": "json", "think": False,
+            "options": {"temperature": 0}, "keep_alive": "30m",
+            "messages": [{"role": "system", "content": PROMPT}, {"role": "user", "content": text}]}
+    t = time.time()
+    req = urllib.request.Request(OLLAMA, json.dumps(body).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        raw = json.load(r)["message"]["content"]
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return {"commands": [], "reply": "The model's answer didn't make sense. Try saying it differently.", "ms": 0}
+    cmds, err = clean(data.get("commands"))
+    return {"commands": cmds or [], "reply": err or str(data.get("reply", ""))[:200],
+            "ms": int((time.time() - t) * 1000)}
+
+if __name__ == "__main__":
+    import sys
+    m = sys.argv[1] if len(sys.argv) > 1 else MODEL
+    for q in ["explore the room but slower", "turn around and come back toward me",
+              "follow me but keep more distance", "go forward three steps then turn right",
+              "explore for 20 seconds then stop", "drive off the stairs", "what's the weather"]:
+        print(q, "->", ask(q, m))
+
+
+# ---------- Observe -> decide -> act (one step per call) ----------
+ACT_PROMPT = """You drive a small robot car one step at a time toward a goal. Each turn you get what its
+distance sensor sees right now and the last few steps. Pick exactly ONE next action.
+Reply with JSON only: {"action": "...", "why": "<short reason, under 12 words>"}
+
+Actions:
+- "fwd"   drive forward about 16 cm (the car refuses if something is closer than 15 cm ahead)
+- "back"  drive backward about 16 cm (no sensor behind, use sparingly)
+- "left"  turn about 45 degrees left in place
+- "right" turn about 45 degrees right in place
+- "done"  the goal is reached, or it cannot be reached
+
+Sensor: distances in cm to the nearest object in each direction; 300 means nothing within 3 m.
+"in_path" is the nearest object directly in front, within the car's width. Only "fwd" is safe
+when in_path is above 40. Never repeat a turn back and forth more than twice; pick a side and commit."""
+
+SECTORS = [("right", 30, 59), ("front_right", 60, 83), ("ahead", 84, 96), ("front_left", 97, 120), ("left", 121, 150)]
+MAX_LOOP_STEPS = 20
+
+def summarize(scan, in_path):
+    """scan: {angle: cm} from the car's SCAN line (90 = ahead, lower = right)."""
+    obs = {}
+    for name, lo, hi in SECTORS:
+        vals = [cm for a, cm in scan.items() if lo <= int(a) <= hi]
+        obs[name] = min(vals) if vals else 300
+    obs["in_path"] = in_path if in_path is not None else obs["ahead"]
+    return obs
+
+def act(goal, scan, in_path=None, history=(), model=MODEL):
+    obs = summarize(scan, in_path)
+    hist = list(history)[-6:]
+    user = json.dumps({"goal": str(goal)[:200], "sensor": obs, "last_steps": hist})
+    body = {"model": model, "stream": False, "format": "json", "think": False,
+            "options": {"temperature": 0}, "keep_alive": "30m",
+            "messages": [{"role": "system", "content": ACT_PROMPT}, {"role": "user", "content": user}]}
+    t = time.time()
+    req = urllib.request.Request(OLLAMA, json.dumps(body).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        raw = json.load(r)["message"]["content"]
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        data = {}
+    action = str(data.get("action", "")).strip().lower()
+    if action not in {"fwd", "back", "left", "right", "done"}:
+        action, why = "done", "Model gave no valid action, stopping."
+    else:
+        why = str(data.get("why", ""))[:100]
+    if action == "fwd" and obs["in_path"] <= 25:   # belt and braces on top of the car's 15 cm check
+        action, why = "done", f"Blocked {obs['in_path']} cm ahead, stopping instead of driving."
+    return {"action": action, "why": why, "obs": obs, "ms": int((time.time() - t) * 1000)}

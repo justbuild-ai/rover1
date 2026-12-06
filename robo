@@ -1,0 +1,4 @@
+#!/bin/bash
+# Talk to the robot car over Bluetooth. See robo.py for commands.
+DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+exec "$DIR/.venv/bin/python" "$DIR/robo.py" "$@"

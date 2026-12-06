@@ -1,0 +1,24 @@
+# Local machine stuff
+.venv/
+__pycache__/
+.DS_Store
+.robo_device
+
+# Private: your addresses, notes for Claude, retired code
+private/
+CLAUDE.md
+pi/robocar.env
+
+# Other people's material, kept local only
+# ELEGOO manuals and images (their copyright)
+docs/vendor-elegoo/
+# traced from ELEGOO's layout image
+kicad/shield-v3-elegoo-car/
+# Arduino's files (CC BY-SA); download from Arduino instead
+kicad/uno-r3-arduino-official/
+
+# Private page versions (Space, Defense): only ROVER1 (garden) is public
+web/missions.local.json
+web/assets/moon/
+web/assets/defense/
+tools/moon_assets.swift.local
