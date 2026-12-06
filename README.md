@@ -1,0 +1,60 @@
+# ROVER1
+
+A small rover used as a hands-on learning exercise in **LLM command and control**.
+
+It is a hobby kit robot car, and it looks like one. The point is not the hardware: it is a low-cost test bed for
+the questions that matter in space, defense and autonomy programs. How do you let a language model command a
+physical system without trusting it? What should stay deterministic on board? What happens when the link drops
+or is delayed? How do you document and verify interfaces so someone else can pick the system up?
+
+## What it does today
+
+- **Phone control over Bluetooth LE** (Web Bluetooth page): manual steps, autonomous Explore, Follow.
+- **Plain-English commands through an offline model** (Ollama, Gemma, on a local computer). The model only
+  proposes; a guard whitelists and clamps every command, and the rover's own firmware still refuses unsafe moves.
+- **Observe-decide-act loop:** the model chooses one step at a time from a fresh sensor sweep.
+- **Simulated "Surface" view:** a garden scene rendered from real telemetry (sensor echoes become obstacles;
+  movement is dead-reckoned from wheel commands), plus a radar view.
+- **Optional communications delay** to rehearse operating with a long round trip (as on a lunar link), which is
+  why the deterministic on-board reflexes matter.
+
+## How it is built (systems view)
+
+```
+ Operator (phone) ──BLE──▶ Rover firmware: reflexes, link watchdog, sensor sweep   [trusted, deterministic]
+        │ HTTP
+        ▼
+ Guard (Raspberry Pi): whitelist, value clamps, forward block                      [trusted, deterministic]
+        │
+        ▼
+ Planner: offline LLM                                                              [untrusted, advisory]
+```
+
+A simple runtime-assurance pattern: the untrusted planner can only act through deterministic layers that bound
+what it can do. Details, requirements, trades and test results are in
+[`docs/ROVER1-Systems-Engineering-Notes.md`](docs/ROVER1-Systems-Engineering-Notes.md).
+
+## Documents
+
+| Document | Purpose |
+|---|---|
+| [`RoboCar-Start-Here.md`](RoboCar-Start-Here.md) | Set it up, in order; folder map |
+| [`docs/ROVER1-Systems-Engineering-Notes.md`](docs/ROVER1-Systems-Engineering-Notes.md) | Requirements, architecture, trades, verification, lessons learned |
+| [`docs/RoboCar-EICD.md`](docs/RoboCar-EICD.md) | Interface control document: electrical, protocol, timing |
+| [`docs/RoboCar-User-Guide.md`](docs/RoboCar-User-Guide.md) | Every control and command, in plain words |
+| [`docs/RoboCar-Wiring-Schematic.md`](docs/RoboCar-Wiring-Schematic.md) | Pins and wiring; KiCad reference schematic in `kicad/` |
+| [`RoboCar-Credits.md`](RoboCar-Credits.md) | Manufacturers, tools, trademarks |
+
+## Where it is going
+
+Next steps, all at no extra cost where possible: an on-board camera for **vision** and **on-device inference**,
+then vision-language-action experiments (the model sees, decides and acts, still inside the same safety layers).
+
+## Honest limits
+
+Open-loop motors (no wheel encoders): distances are about ±20% and positions drift. The ultrasonic sensor misses
+thin or low objects. Bluetooth reaches about 10 m. This is a learning prototype, not a product.
+
+---
+Built by Sorin Puscau with Claude (Anthropic). Code and docs: MIT license (`LICENSE`). Hardware: ELEGOO Smart
+Robot Car Kit V3.0 Plus (see credits). Not affiliated with any manufacturer named here.
