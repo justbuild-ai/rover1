@@ -43,6 +43,8 @@ what it can do. Details, requirements, trades and test results are in
 | [`docs/ROVER1-EICD.md`](docs/ROVER1-EICD.md) | Interface control document: electrical, protocol, timing |
 | [`docs/ROVER1-User-Guide.md`](docs/ROVER1-User-Guide.md) | Every control and command, in plain words |
 | [`docs/ROVER1-Wiring-Schematic.md`](docs/ROVER1-Wiring-Schematic.md) | Pins and wiring; KiCad reference schematic in `kicad/` |
+| [`docs/ROVER1-Build-Environment.md`](docs/ROVER1-Build-Environment.md) | Exact tool, library and model versions |
+| [`ROVER1-Changelog.md`](ROVER1-Changelog.md) | Releases and part versions |
 | [`ROVER1-Credits.md`](ROVER1-Credits.md) | Manufacturers, tools, trademarks |
 
 ## Where it is going

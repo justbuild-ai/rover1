@@ -27,7 +27,7 @@ Safety is layered, and the model is never trusted alone:
 2. **Flash the firmware:** install arduino-cli, then with the Bluetooth module unplugged:
    `arduino-cli compile --fqbn arduino:avr:uno sketches/robo_car` and
    `arduino-cli upload -p <port> --fqbn arduino:avr:uno sketches/robo_car`. Plug the module back in.
-3. **Drive it from a Mac (optional):** `python3 -m venv .venv && .venv/bin/pip install bleak`, then `./robo status`,
+3. **Drive it from a Mac (optional):** `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`, then `./robo status`,
    `./robo go`, or `./robo` for interactive mode.
 4. **Phone page:** copy `web/` and `pi/` to a Raspberry Pi, install `pi/robocar-web.service` (replace YOUR_USER),
    and open `http://<pi-ip>:8088` in Chrome on Android. Chrome needs the flag "Insecure origins treated as secure"
@@ -55,6 +55,7 @@ Safety is layered, and the model is never trusted alone:
 - `docs/ROVER1-User-Guide.md`: every button and command, in plain words
 - `docs/ROVER1-EICD.md`: the exact command and status formats, settings and limits
 - `docs/ROVER1-Wiring-Schematic.md`: pins and wiring
+- `docs/ROVER1-Build-Environment.md`: exact tool and library versions
 
 ## Credits
 

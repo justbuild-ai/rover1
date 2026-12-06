@@ -1,0 +1,2 @@
+# Laptop tools (robo.py, tools/robo_seq.py). The Pi helper uses only the Python standard library.
+bleak==1.1.1
