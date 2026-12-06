@@ -10,6 +10,7 @@
 //   watch           live status 2x a second   defaults          reset settings
 #include <Servo.h>
 #include <EEPROM.h>
+#include <avr/wdt.h>
 
 // ---- Pins (ELEGOO Smart Robot Car 3.0 Plus, verified 2026-12-04/05) ----
 const int ENA = 5, IN1 = 7, IN2 = 8;    // car's LEFT side
@@ -32,7 +33,7 @@ struct Settings {
   int turnbias;   // ms added to RIGHT turn steps (negative = shorter) so left and right steps match
   int watchdog;   // s without hearing anything before the car stops itself (0 = off)
 };
-#define FW_VERSION "1.0.1"   // firmware release (semantic versioning); MAGIC below is the settings layout
+#define FW_VERSION "1.2.0"   // firmware release (semantic versioning); MAGIC below is the settings layout
 const byte MAGIC = 0x5F;  // 0x5F: added watchdog (2026-12-05)
 // Defaults include the tuning done on 2026-12-04 (speed 130, stop 32 ...)
 const Settings DEFAULTS = {MAGIC, 130, 90, 100, 60, 32, 55, 20, 180, 300,
@@ -172,7 +173,8 @@ void setMode(int m) {
 
 // ================= STATUS =================
 bool watching = false;
-unsigned long lastWatch = 0;
+unsigned long lastWatch = 0, lastDiag = 0;
+void printDiag();
 void printStatus() {
   int r, c, l; zones(r, c, l);
   Serial.print(modeName());
@@ -259,7 +261,11 @@ void handleCommand(char* cmd) {
   if (!name) return;
 
   if (!strcmp(name, "help")) {
-    Serial.println(F("go | follow | pause | fwd back left right | scan | hb | faster slower | status | watch [off] | show | version | <setting> <value> | defaults"));
+    Serial.println(F("go | follow | pause | fwd back left right | scan | hb | faster slower | status | watch [off] | show | version | diag | reset | <setting> <value> | defaults"));
+  } else if (!strcmp(name, "diag")) {
+    printDiag();
+  } else if (!strcmp(name, "reset")) {
+    resetBoard();
   } else if (!strcmp(name, "version")) {
     Serial.print(F("FW ")); Serial.println(F(FW_VERSION));
   } else if (!strcmp(name, "show")) {
@@ -323,7 +329,9 @@ void pollInputs() {
       line[lineLen++] = ch;
     }
   }
+  feedWatchdog();
   if (watching && millis() - lastWatch > 250) { lastWatch = millis(); printStatus(); }
+  if (watching && millis() - lastDiag > 2000) { lastDiag = millis(); printDiag(); }
 }
 
 void wait(unsigned long ms) {
@@ -454,6 +462,68 @@ void manualStep() {
   wait(20);
 }
 
+// ================= BOARD HEALTH (1.2.0) =================
+// Hardware watchdog: if the code stops checking in for 1 s, an interrupt stops the motors; if it is still
+// stuck 1 s later, the chip resets. A "reset" command uses the same watchdog to restart the chip on purpose.
+// The reset cause is kept in RAM that a reset does not clear (.noinit), so it can be reported after boot.
+uint8_t bootFlags __attribute__((section(".noinit")));     // MCUSR copy, taken before anything else runs
+uint16_t resetNote __attribute__((section(".noinit")));    // 0xC0DE = reset command, 0xD06F = watchdog stop
+void earlyBoot() __attribute__((naked, used, section(".init3")));
+void earlyBoot() { bootFlags = MCUSR; MCUSR = 0; wdt_disable(); }
+
+ISR(WDT_vect) {            // first watchdog timeout: the code is stuck; stop the motors now
+  analogWrite(ENA, 0); analogWrite(ENB, 0);
+  resetNote = 0xD06F;      // the reset that follows is reported as a watchdog reset
+}
+void feedWatchdog() { wdt_reset(); WDTCSR |= _BV(WDIE); }   // re-arm the stop-the-motors interrupt too
+void startWatchdog() { wdt_enable(WDTO_1S); WDTCSR |= _BV(WDIE); }
+
+const __FlashStringHelper* resetCause = nullptr;   // set in readResetCause() at boot
+void readResetCause() {
+  if (resetNote == 0xC0DE) resetCause = F("reset command");
+  else if (resetNote == 0xD06F) resetCause = F("watchdog (code stopped responding)");
+  else if (bootFlags & _BV(WDRF)) resetCause = F("watchdog");
+  else if (bootFlags & _BV(BORF)) resetCause = F("brown-out (supply dipped)");
+  else if (bootFlags & _BV(EXTRF)) resetCause = F("reset button or USB");
+  else if (bootFlags & _BV(PORF)) resetCause = F("power-on");
+  else resetCause = F("power-on or reset button");   // some boot code clears the flags before the firmware runs
+  resetNote = 0;
+}
+
+void resetBoard() {
+  stopCar();
+  Serial.println(F("OK resetting"));
+  Serial.flush();
+  resetNote = 0xC0DE;
+  wdt_disable(); wdt_enable(WDTO_15MS);   // interrupt off: plain reset after 15 ms
+  for (;;) {}
+}
+
+int readAdc() { ADCSRA |= _BV(ADSC); while (ADCSRA & _BV(ADSC)) {} return ADC; }
+int chipTempC() {          // built-in sensor, uncalibrated (about +-10 C): use for trends
+  ADMUX = _BV(REFS1) | _BV(REFS0) | _BV(MUX3);   // 1.1 V reference, channel 8
+  delay(3); readAdc();
+  return (int)((readAdc() - 324.31) / 1.22);
+}
+long supplyMv() {          // 5 V rail, measured against the 1.1 V internal reference
+  ADMUX = _BV(REFS0) | _BV(MUX3) | _BV(MUX2) | _BV(MUX1);
+  delay(3); readAdc();
+  return 1125300L / readAdc();
+}
+int freeRam() { extern int __heap_start, *__brkval; int v; return (int)&v - (__brkval == 0 ? (int)&__heap_start : (int)__brkval); }
+
+unsigned long loopCount = 0, loopT0 = 0;
+unsigned int loopHz = 0;
+void printDiag() {
+  Serial.print(F("DIAG temp=")); Serial.print(chipTempC());
+  Serial.print(F(" vcc=")); Serial.print(supplyMv());
+  Serial.print(F(" loop=")); Serial.print(loopHz);
+  Serial.print(F(" ram=")); Serial.print(freeRam());
+  Serial.print(F(" up=")); Serial.print(millis() / 1000);
+  Serial.print(F(" clock=")); Serial.print(F_CPU / 1000000UL);
+  Serial.print(F(" reset: ")); Serial.println(resetCause);
+}
+
 // ================= MAIN =================
 void setup() {
   int pins[] = {ENA, ENB, IN1, IN2, IN3, IN4};
@@ -464,6 +534,9 @@ void setup() {
   pinMode(LED_BUILTIN, OUTPUT);
   Serial.begin(9600);
   Serial.print(F("FW ")); Serial.println(F(FW_VERSION));
+  readResetCause();
+  Serial.print(F("RESET ")); Serial.println(resetCause);
+  startWatchdog();
   loadSettings();
   setupRadar();
   neck.attach(SERVO_PIN);
@@ -488,6 +561,9 @@ void watchdogCheck() {
 }
 
 void loop() {
+  feedWatchdog();
+  loopCount++;
+  if (millis() - loopT0 >= 2000) { loopHz = loopCount * 1000UL / (millis() - loopT0); loopCount = 0; loopT0 = millis(); }
   watchdogCheck();
   switch (mode) {
     case EXPLORE: exploreStep(); break;
