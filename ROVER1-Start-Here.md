@@ -23,6 +23,8 @@ Safety is layered, and the model is never trusted alone:
 
 ## Set it up, in order
 
+Quick checklist; each step is explained in the user guide (sections 3 to 5 and 9).
+
 1. **Build the rover** from the ELEGOO manual (not included here: download it from ELEGOO).
 2. **Flash the firmware:** install arduino-cli, then with the Bluetooth module unplugged:
    `arduino-cli compile --fqbn arduino:avr:uno sketches/robo_car` and
@@ -52,21 +54,10 @@ Safety is layered, and the model is never trusted alone:
 
 ## Read next
 
-- `docs/ROVER1-User-Guide.md`: every button and command, in plain words
-- `docs/ROVER1-EICD.md`: the exact command and status formats, settings and limits
-- `docs/ROVER1-Wiring-Schematic.md`: pins and wiring
-- `docs/ROVER1-Build-Environment.md`: exact tool and library versions
-- `docs/ROVER1-Security-Notes.md`: what is exposed and how it is protected
-- `ROVER1-Issues-Log.md`: every defect found, its cause, fix and verification, and what is still open
-- `ROVER1-Programmatics.md`: schedule, hours, resources, AI tool efficiency and hardware costs
+Start with `docs/ROVER1-User-Guide.md` (every button and command, in plain words). The full list of documents,
+with what each one covers, is in `README.md`.
 
-## Credits
+## Credits and limits
 
-The rover is ELEGOO's Smart Robot Car Kit V3.0 Plus, built around an Arduino UNO R3 design. Every manufacturer and
-tool is credited in `ROVER1-Credits.md`. This is an independent project, not affiliated with any of them.
-License: MIT (`LICENSE`), copyright justbuild-ai.
-
-## Known limits
-
-Open-loop motors (no wheel encoders): distances are about ±20%, and positions in the Surface view are estimates that drift.
-The ultrasonic sensor misses thin or low objects. Bluetooth range is about 10 m, one connection at a time.
+Manufacturers and tools: `ROVER1-Credits.md` (independent project, not affiliated with them). License: MIT
+(`LICENSE`), copyright justbuild-ai. Limits (range, accuracy, what the sensor misses): user guide, section 2.

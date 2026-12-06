@@ -145,16 +145,16 @@ does that move. Each decision appears as a numbered line with the model's reason
 Settings are saved on the rover and survive power-off. Change them from the Mac (section 8) or ask Claude
 in plain words ("it turns too late", "slow it down"). Most useful settings:
 
-| Setting | Default | Raise it when… |
-|---|---|---|
-| `stop` | 32 cm | it gets too close before turning |
-| `slow` | 100 cm | it brakes too late |
-| `width` | 20 cm | it scrapes things passing by |
-| `speed` | 130 | it's too slow (lower it if it bumps things) |
-| `follow` | 30 cm | Follow me crowds you |
-| `move` / `turnms` | 600 / 250 ms | step moves are too small |
+| Setting | Raise it when… |
+|---|---|
+| `stop` | it gets too close before turning |
+| `slow` | it brakes too late |
+| `width` | it scrapes things passing by |
+| `speed` | it's too slow (lower it if it bumps things) |
+| `follow` | Follow me crowds you |
+| `move` / `turnms` | step moves are too small |
 
-`defaults` puts everything back. The full list is in the EICD, section 5.3.
+`defaults` puts everything back. Default values, ranges and the full list: EICD, section 7.8.
 
 ## 7. Troubleshooting
 
@@ -323,7 +323,7 @@ it starts backing away from something.
 
 Settings survive switching the rover off. If you ask for a value outside the allowed range, the rover
 uses the nearest allowed value and the reply shows what it actually saved. The most useful settings are
-in section 6; the full list with ranges is in the EICD, section 5.3.
+in section 6; the full list with ranges is in the EICD, section 7.8.
 
 > **Warning: `robo stop 35` does not stop the rover.** `stop` is a setting: the **distance** (in cm) at
 > which the rover stops and turns away from an obstacle. To stop the rover, type **`robo pause`**.

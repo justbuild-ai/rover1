@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Document | ROVER1-ICD-001 |
-| Revision | D |
+| Revision | E |
 | Date | 2026-12-05 |
 | Status | Released for v1.2.0, pending owner sign-off |
 | Applies to | Rover firmware 1.2.1 (settings layout `0x5F`), phone page 1.2.2, helper 1.0.0 |
@@ -20,6 +20,7 @@
 | B | 2026-12-05 | Restructured as a formal ICD for release 1.0.0: document control, interface register, data dictionary, timing, error handling, HTTP interfaces, verification matrix. Corrected default values (turnms, trim, turnbias) and status line format (`pwm`) |
 | C | 2026-12-05 | Firmware 1.0.1: forward refusal checked before a step starts, ends the step and replies `REFUSED forward: too close` / `REFUSED forward: edge`; the event is no longer overwritten by `step done` |
 | D | 2026-12-05 | Firmware 1.2.0: hardware watchdog, `reset` and `diag` commands, `RESET` and `DIAG` lines |
+| E | 2026-12-05 | One source per fact: verification evidence by test ID, open items in the issues log, measurements moved to the systems engineering notes (appendix A now lists planning constants only) |
 
 ## 1. Scope
 
@@ -310,7 +311,8 @@ parsed, checked against the whitelist and clamped before anything reaches the ph
 
 ## 11. Verification matrix
 
-Methods: **T** test, **I** inspection, **A** analysis, **D** demonstration. Test IDs refer to AD4.
+Methods: **T** test, **I** inspection, **A** analysis, **D** demonstration. Test IDs and their results are in AD4
+(systems engineering notes, section 5); requirement-level status is in its requirements matrix.
 
 | Item | Method | Evidence | Status |
 |---|---|---|---|
@@ -318,8 +320,8 @@ Methods: **T** test, **I** inspection, **A** analysis, **D** demonstration. Test
 | IF-S pin map (S1–S14) | T | Motor, servo, sensor and line-tracker tests at bring-up | Verified (S12 polarity open) |
 | IF-B service, characteristics, one client | T | Phone and laptop clients; second client refused | Verified |
 | IF-L commands and replies (7.2) | T | Command-by-command checks over USB and BLE | Verified |
-| Status line and data dictionary (7.3, 7.5) | T | Parsed by the page; values checked against a wall at 66 cm (T7) | Verified |
-| Forward refusal under 15 cm (7.7) | T | T3: refused at 10 cm from a door on firmware 1.0.1 | Verified |
+| Status line and data dictionary (7.3, 7.5) | T | Parsed by the page; T7 | Verified |
+| Forward refusal under 15 cm (7.7) | T | T3 | Verified |
 | Watchdog stop (7.7, 8) | T | T4 | Verified |
 | Turn and step timing (8) | T | T2, T5 | Verified |
 | HTTP helper API (10.1) | T | Health and plan requests from the page and command line | Verified |
@@ -327,25 +329,16 @@ Methods: **T** test, **I** inspection, **A** analysis, **D** demonstration. Test
 
 ## 12. Open items
 
-| ID | Item |
-|---|---|
-| OI-2 | Line tracker polarity on a real edge before enabling `edge` |
-| OI-3 | Bluetooth range measurement |
+Tracked in `ROVER1-Issues-Log.md` (open table). Interface-related ones: line tracker polarity before enabling
+`edge` (ISS-O4), Bluetooth range (ISS-O5), reset cause after upload (ISS-O7).
 
-## Appendix A. Measured performance (2026-12-05)
+## Appendix A. Planning constants
 
-**Ground speed, hard floor, 3 s straight run from standstill**
+Values the page and the helper use, derived from the measurements in AD4 (section 5):
 
-| `speed` | Distance in 3 s | Speed |
+| Constant | Value | Used for |
 |---|---|---|
-| 130 (default) | 4 ft 8.5 in (1.43 m) | 1.6 ft/s (0.47 m/s) |
-| 200 | 5 ft 8 in (1.73 m) | 1.9 ft/s (0.58 m/s) |
-| 255 | ~8 ft (2.4 m), curved | ~2.7 ft/s (0.8 m/s), least certain |
-
-**Measured with the sensor** (speed 130, trim 15, battery partly used): 1 s step = 29 cm, 2 s step = 62 cm,
-so about 33 cm/s steady minus ~4 cm spin-up per step. Planning value: 36 cm/s (±20%).
-Turns: `turnms` 395 gives about 45° per step; 4 left + 4 right steps return within ~9°.
-Sensor: reads 65–66 cm at 66 cm; aim within 3° of straight ahead.
-
-**Dead reckoning on the page:** wheel speed ≈ (|pwm| − 40) × 0.4 cm/s per side; spin rate derived from `turn`
-and `turnms`. No encoders, so the estimate drifts.
+| Ground speed for planning | 36 cm/s (±20%) at `speed` 130 | Turning distances into timed steps (helper) |
+| Spin-up loss | About 4 cm per step | Added to each timed step (helper) |
+| Turn per step | About 45° at `turnms` 395 | Turning angles into steps (helper) |
+| Wheel speed from motor power | (\|pwm\| − 40) × 0.4 cm/s per side | Estimated motion on the page (no encoders, so it drifts) |

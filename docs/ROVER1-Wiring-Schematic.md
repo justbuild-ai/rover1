@@ -40,27 +40,11 @@ flowchart LR
   BLE <-. "BLE, ~10 m" .-> PHONE
 ```
 
-## Connection table (signal level)
+## Connection table
 
-| From (UNO pin) | To | Signal | Direction | Verified |
-|---|---|---|---|---|
-| D5 (PWM) | L298N ENA | Left-side speed, 0–255 PWM | Out | Yes, 2026-12-04 motor test |
-| D7 | L298N IN1 | Left direction A (HIGH = forward) | Out | Yes |
-| D8 | L298N IN2 | Left direction B (LOW = forward) | Out | Yes |
-| D6 (PWM) | L298N ENB | Right-side speed, 0–255 PWM | Out | Yes |
-| D9 | L298N IN3 | Right direction A (LOW = forward) | Out | Yes |
-| D11 | L298N IN4 | Right direction B (HIGH = forward) | Out | Yes |
-| D3 (PWM) | Servo signal | 50 Hz servo pulse, 90° = straight ahead | Out | Yes, sweep observed |
-| A5 | HC-SR04 TRIG | 10 µs trigger pulse | Out | Yes, distances read |
-| A4 | HC-SR04 ECHO | Echo pulse, 58 µs per cm | In | Yes |
-| D0 (RX) | BLE module TX | UART 9600 8N1, rover receives | In | Yes, commands over BLE |
-| D1 (TX) | BLE module RX | UART 9600 8N1, rover sends | Out | Yes |
-| D2 | Line tracker L | Digital, HIGH = no reflection | In | Read only, polarity not floor-tested |
-| D4 | Line tracker M | Digital | In | Read only |
-| D10 | Line tracker R | Digital | In | Read only |
-| D12 | IR receiver | 38 kHz demodulated IR (NEC remote) | In | Yes, 2026-12-05; **no longer used** |
-| D13 | On-board LED | Start-up blink (autostart only) | Out | Yes |
-| A0, A1, A2, A3 | Free (expansion headers) | Reserved: IR obstacle sensors, bumpers | – | Free |
+The pin-by-pin table (direction, electrical levels, behaviour and verification status) is controlled in one
+place: `docs/ROVER1-EICD.md`, section 5 (signal interfaces). This document adds the wiring picture, power paths
+and the physical connector pin orders.
 
 The **right side is wired in reverse** relative to the left, so "forward" uses opposite IN polarity on
 each side. Front and rear motors on each side share one L298N channel, so the rover steers like a tank.

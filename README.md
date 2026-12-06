@@ -65,8 +65,9 @@ then vision-language-action experiments (the model sees, decides and acts, still
 
 ## Honest limits
 
-Open-loop motors (no wheel encoders): distances are about ±20% and positions drift. The ultrasonic sensor misses
-thin or low objects. Bluetooth reaches about 10 m. This is a learning prototype, not a product.
+A learning prototype, not a product: open-loop motors (distances about ±20%), an ultrasonic sensor that misses
+thin and low objects, and about 10 m of Bluetooth range. Full list: user guide, section 2; engineering risks and
+mitigations: systems engineering notes, section 6.
 
 ---
 Built by Sorin Puscau with Claude (Anthropic). Code and docs: MIT license (`LICENSE`). Hardware: ELEGOO Smart

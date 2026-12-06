@@ -74,7 +74,7 @@ Tests run on the rover on 2026-12-05 (tiles and carpet, indoor).
 | Test | What was checked | Result |
 |---|---|---|
 | T1 | Pause command during Explore and Follow (sent from a laptop over Bluetooth) | Pass: stopped on command |
-| T2 | Speed against a tape measure at three speed settings | 130 ≈ 1.6 ft/s, 200 ≈ 1.9 ft/s, 255 ≈ 2.7 ft/s; planning value 36 cm/s |
+| T2 | Speed against a tape measure at three speed settings | Measured (table below); planning value 36 cm/s ±20% |
 | T3 | Forward refusal toward a door | Pass on firmware 1.0.1: at 10 cm, forward steps refused immediately (`REFUSED forward: too close`), backing away still allowed. On 1.0.0 the rover also stopped (12–14 cm, never touched) but reported "step done" |
 | T4 | Link-loss watchdog: start Explore, then send nothing | Pass: stopped after about 3 s, reported "link lost" |
 | T5 | Turn calibration with the sensor (wall-band method) | 45° per step; 4 left + 4 right returned within 9° |
@@ -82,13 +82,20 @@ Tests run on the rover on 2026-12-05 (tiles and carpet, indoor).
 | T7 | Sensor accuracy and aim against a wall at 26 in (66 cm) | Reads 65–66 cm; aim within 3° after correcting the mount |
 | T8 | Estimated motion in Explore and Follow on the display | Pass: rover and scene move with the real rover |
 
-**Defects found by testing, and fixed** (full register with root causes and verification: `ROVER1-Issues-Log.md`)
-- The watchdog could trigger falsely: a timestamp could land 1 ms in the future and the subtraction wrapped.
-- A heartbeat arriving during a slow command was glued onto it (`scanhb`), so the command was rejected.
-- The status stream is a toggle; a second client connecting switched it off, freezing the display.
-- The sensor mount was 13° off after it came loose; found by the wall test, fixed mechanically.
-- A forward refusal was overwritten by "step done" when the step's time ran out, so operator, page and model were told the step succeeded. Found by T3; fixed in firmware 1.0.1 (refuse before moving, end the step, report `REFUSED`).
-- The chip temperature read about −105 °C on every report after the first: the ADC reference was switched without letting it settle. Spotted by the owner on the phone; reproduced over USB, fixed in firmware 1.2.1. The single-reading bench test had missed it because it never switched back and forth.
+**Measured performance** (hard floor, 2026-12-05)
+
+| `speed` | Distance in 3 s from standstill | Speed |
+|---|---|---|
+| 130 (default) | 4 ft 8.5 in (1.43 m) | 1.6 ft/s (0.47 m/s) |
+| 200 | 5 ft 8 in (1.73 m) | 1.9 ft/s (0.58 m/s) |
+| 255 | about 8 ft (2.4 m), curved | about 2.7 ft/s (0.8 m/s), least certain |
+
+Measured with the sensor (speed 130, trim 15, battery partly used): a 1 s step covers 29 cm and a 2 s step
+62 cm, so about 33 cm/s steady minus about 4 cm of spin-up per step. Turns: `turnms` 395 gives about 45° per
+step. The planning constants derived from these numbers are in the EICD, appendix A.
+
+**Defects:** 15 found and fixed during development, each with root cause, fix and verification, in
+`ROVER1-Issues-Log.md`. Open items are tracked there too.
 
 ## 6. Known limits and risks
 
