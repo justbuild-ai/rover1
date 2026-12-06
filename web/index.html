@@ -319,8 +319,8 @@
 
   <section class="ask off" id="ask">
     <div class="kind" id="kind" data-kind="plan" role="group" aria-label="How the model drives">
-      <button type="button" data-kind="plan" aria-pressed="true">Plan<small>Fixed steps</small></button>
-      <button type="button" data-kind="loop" aria-pressed="false">Goal<small>Live loop</small></button>
+      <button type="button" data-kind="plan" aria-pressed="true">Plan<small>Open loop</small></button>
+      <button type="button" data-kind="loop" aria-pressed="false">Goal<small>Closed loop</small></button>
     </div>
     <form id="askForm" autocomplete="off">
       <input id="askText" enterkeyhint="send" placeholder="Tell the rover what to do" aria-label="Tell the rover what to do">
@@ -424,7 +424,7 @@ function plot(zone, cm) {
               dot.style.fill = COLOR[t]; }
 }
 
-const PAGE_VERSION = "1.2.1";   // semantic versioning; firmware and helper versions are read at runtime
+const PAGE_VERSION = "1.2.2";   // semantic versioning; firmware and helper versions are read at runtime
 const VER = { page: PAGE_VERSION, fw: null, helper: null };
 function showVersions() {
   $("versions").textContent = [`Page ${VER.page}`, VER.fw && `Rover firmware ${VER.fw}`, VER.helper && `Helper ${VER.helper}`].filter(Boolean).join(", ");

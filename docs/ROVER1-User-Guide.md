@@ -109,7 +109,7 @@ Nothing goes to the internet. It answers in about 2 seconds with a plan, shown a
 - It needs the computer running the offline model awake and online. If it isn't, the box is greyed out and the buttons still work.
 - Turns are estimates: one turn step is about 45°, depending on the floor.
 
-**Goal** (live loop; the switch above the box): type a goal instead, for example "explore without hitting anything".
+**Goal** (closed loop; the switch above the box): type a goal instead, for example "explore without hitting anything".
 The rover repeats three things, up to 20 times: looks around (sensor sweep), lets the model pick one move,
 does that move. Each decision appears as a numbered line with the model's reason. STOP or Cancel ends it.
 

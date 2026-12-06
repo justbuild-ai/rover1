@@ -3,6 +3,11 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## Page 1.2.2 (2026-12-05)
+
+- Small labels use the engineering terms: Plan = **open loop** (no feedback while running), Goal = **closed
+  loop** (scan after every step).
+
 ## Page 1.2.1 (2026-12-05)
 
 - The two ways to give plain-English commands are labelled by what you give them: **Plan** ("Fixed steps":
