@@ -433,7 +433,7 @@ function plot(zone, cm) {
               dot.style.fill = COLOR[t]; }
 }
 
-const PAGE_VERSION = "1.4.0";   // semantic versioning; firmware and helper versions are read at runtime
+const PAGE_VERSION = "1.5.0";   // semantic versioning; firmware and helper versions are read at runtime
 const VER = { page: PAGE_VERSION, fw: null, helper: null };
 function showVersions() {
   $("versions").textContent = [`Page ${VER.page}`, VER.fw && `Rover firmware ${VER.fw}`, VER.helper && `Helper ${VER.helper}`].filter(Boolean).join(", ");
@@ -974,7 +974,7 @@ document.querySelectorAll("#kind button").forEach(b => b.addEventListener("click
   document.querySelectorAll("#kind button").forEach(x => x.setAttribute("aria-pressed", x === b));
   $("askText").placeholder = kind === "loop" ? "Give the rover a goal" : "Tell the rover what to do";
   $("askNote").textContent = kind === "loop"
-    ? "Try “explore without hitting anything” or “face the most open direction”. Up to 20 steps; STOP ends it."
+    ? "Try “find a person”, “find the dog” or “explore without hitting anything”. Up to 20 steps; STOP ends it."
     : "Try “explore for 20 seconds, then stop” or “turn around”.";
 }));
 const ACTION_LABEL = { fwd: "Forward", back: "Back", left: "Left", right: "Right", done: "Done" };
@@ -1012,7 +1012,8 @@ async function runLoop(goal) {
     if (!res) res = { action: "done", why: "Couldn't reach the Pi after 3 tries (phone Wi-Fi?)." };
     if (r.cancelled) break;
     const o = res.obs || {};
-    const sees = o.in_path != null ? `Ahead ${o.in_path >= 300 ? "clear" : o.in_path + " cm"}, ` : "";
+    const cam = Array.isArray(res.camera) ? (res.camera.length ? `camera: ${res.camera.map(c => `${c.label} ${c.where}`).join(", ")}, ` : "camera: nothing known, ") : "";
+    const sees = (o.in_path != null ? `Ahead ${o.in_path >= 300 ? "clear" : o.in_path + " cm"}, ` : "") + cam;
     logRow(n, `${esc(sees)}<b>${ACTION_LABEL[res.action] || esc(res.action)}</b>: ${esc(res.why || "")}`, res.action === "done");
     if (res.action === "done") break;
     await send(res.action);

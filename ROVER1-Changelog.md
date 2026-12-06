@@ -3,6 +3,13 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## Page 1.5.0 and helper 1.5.0: find an object in Goal mode (2026-12-06)
+- Goal mode now gets the camera's recognised objects (label, left/ahead/right, size) with the sensor reading. A goal that names a detector object ("find a person", "find the dog") makes the model turn toward it when seen and scan in 45-degree turns when not.
+- "Found" is decided in code, not by the model: the target is centred and fills at least 45% of the picture height, or the sensor reads 45 cm or less while it is ahead.
+- The helper waits (up to 7 s) for a camera answer taken after the last move, so the model never steers by a view from before a turn. Safety is unchanged: camera veto, the helper's 25 cm block and the firmware's 15 cm refusal.
+- Camera veto: only detections at 60% or higher can veto.
+- First real run (before this release) showed why it was needed: asked to find the chair, the rover only explored, because neither Plan nor Goal mode could see the camera; the detector named the chair in 3 of 110 floor-level pictures.
+
 ## Page 1.4.0 and helper 1.4.0: camera veto (2026-12-06)
 - Camera veto on forward steps in Plan and Goal modes: a forward step is blocked when the latest camera answer (at most 8 s old) says the path is not clear, or the detector sees an object low and in the middle of the picture. It only stops, never steers. Manual buttons and STOP are unchanged.
 - Fails open: with no fresh camera answer there is no veto; the ultrasonic sensor and the firmware's forward refusal stay the primary protection.

@@ -12,7 +12,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import robo_llm
 
-VERSION = "1.4.0"   # helper release (semantic versioning)
+VERSION = "1.5.0"   # helper release (semantic versioning)
 
 LATEST = {"image": None, "t": 0.0, "see": None, "see_t": 0.0}   # newest camera frame and answer, memory only
 
@@ -93,8 +93,16 @@ class NoCache(SimpleHTTPRequestHandler):
             if not scan or not str(d.get("goal", "")).strip():
                 return self.reply(400, {"action": "done", "why": "Need a goal and a fresh scan."})
             ip = d.get("in_path")
+            # Camera: wait (up to 7 s) for an answer from a picture taken after the last move, so the model
+            # never steers by a view from before a turn. No camera running = Goal mode works as before.
+            t_req, camera = time.time(), None
+            if LATEST["see_t"] and t_req - LATEST["see_t"] < VETO_MAX_AGE_S:
+                while LATEST["see_t"] < t_req and time.time() - t_req < 7:
+                    time.sleep(0.2)
+                if LATEST["see_t"] >= t_req:
+                    camera = list((LATEST["see"] or {}).get("objects") or [])
             r = robo_llm.act(d["goal"], scan, int(ip) if ip is not None else None,
-                             [str(h)[:60] for h in (d.get("history") or [])][:10])
+                             [str(h)[:60] for h in (d.get("history") or [])][:10], camera=camera)
             if r.get("action") == "fwd":
                 v, why, _ = camera_veto()
                 if v:

@@ -133,7 +133,15 @@ Actions:
 
 Sensor: distances in cm to the nearest object in each direction; 300 means nothing within 3 m.
 "in_path" is the nearest object directly in front, within the rover's width. Only "fwd" is safe
-when in_path is above 40. Never repeat a turn back and forth more than twice; pick a side and commit."""
+when in_path is above 40. Never repeat a turn back and forth more than twice; pick a side and commit.
+
+Camera: "camera" lists objects the camera recognises right now, each with where it is (left, ahead, right)
+and size (how much of the picture's height it fills, 0-1; bigger = closer). "off" means no camera.
+Finding an object named in the goal:
+- If it is in the camera list: turn toward it (left/right) until it is "ahead", then "fwd" toward it.
+- If it is not in the list: turn one way ("left") to look around; after a full circle (8 turns) without
+  seeing it, drive "fwd" to a new spot (only if safe) and look around again.
+- The sensor still decides safety: never "fwd" when in_path is 40 or less, even toward the target."""
 
 SECTORS = [("right", 30, 59), ("front_right", 60, 83), ("ahead", 84, 96), ("front_left", 97, 120), ("left", 121, 150)]
 MAX_LOOP_STEPS = 20
@@ -147,10 +155,52 @@ def summarize(scan, in_path):
     obs["in_path"] = in_path if in_path is not None else obs["ahead"]
     return obs
 
-def act(goal, scan, in_path=None, history=(), model=MODEL):
+COCO = ["person", "bicycle", "car", "motorcycle", "airplane", "bus", "train", "truck", "boat", "traffic light",
+        "fire hydrant", "stop sign", "parking meter", "bench", "bird", "cat", "dog", "horse", "sheep", "cow",
+        "elephant", "bear", "zebra", "giraffe", "backpack", "umbrella", "handbag", "tie", "suitcase", "frisbee",
+        "skis", "snowboard", "sports ball", "kite", "baseball bat", "baseball glove", "skateboard", "surfboard",
+        "tennis racket", "bottle", "wine glass", "cup", "fork", "knife", "spoon", "bowl", "banana", "apple",
+        "sandwich", "orange", "broccoli", "carrot", "hot dog", "pizza", "donut", "cake", "chair", "couch",
+        "potted plant", "bed", "dining table", "toilet", "tv", "laptop", "mouse", "remote", "keyboard",
+        "cell phone", "microwave", "oven", "toaster", "sink", "refrigerator", "book", "clock", "vase", "scissors",
+        "teddy bear", "hair drier", "toothbrush"]
+ALIASES = {"people": "person", "someone": "person", "me": "person", "human": "person", "sofa": "couch",
+           "table": "dining table", "plant": "potted plant", "phone": "cell phone", "puppy": "dog",
+           "kitty": "cat", "ball": "sports ball", "fridge": "refrigerator", "television": "tv"}
+FOUND_SIZE = 0.45     # target fills this much of the picture height = close enough
+FOUND_CM = 45         # or the sensor reads this close straight ahead while the target is ahead
+
+def target_of(goal):
+    """The object a 'find' goal names, as a detector label, or None."""
+    g = " " + re.sub(r"[^a-z ]", " ", str(goal).lower()) + " "
+    for name in sorted(COCO, key=len, reverse=True):
+        if f" {name} " in g or f" {name}s " in g:
+            return name
+    for word, name in ALIASES.items():
+        if f" {word} " in g:
+            return name
+    return None
+
+def camera_view(objects):
+    """Detector boxes -> [{label, where, size}] for the model."""
+    out = []
+    for o in objects or []:
+        x1, y1, x2, y2 = o["box"]
+        out.append({"label": o["label"], "where": where(o["box"]), "size": round(y2 - y1, 2)})
+    return out[:10]
+
+def act(goal, scan, in_path=None, history=(), model=MODEL, camera=None):
+    """camera: detector objects from a fresh picture, or None when no camera is running."""
     obs = summarize(scan, in_path)
     hist = list(history)[-6:]
-    user = json.dumps({"goal": str(goal)[:200], "sensor": obs, "last_steps": hist})
+    view = camera_view(camera) if camera is not None else "off"
+    target = target_of(goal)
+    if target and isinstance(view, list):   # "found it" is decided here, not by the model
+        for v in view:
+            if v["label"] == target and v["where"] == "ahead" and (v["size"] >= FOUND_SIZE or obs["in_path"] <= FOUND_CM):
+                return {"action": "done", "why": f"Found the {target} straight ahead.", "obs": obs, "found": target,
+                        "camera": view, "ms": 0}
+    user = json.dumps({"goal": str(goal)[:200], "sensor": obs, "camera": view, "last_steps": hist})
     body = {"model": model, "stream": False, "format": "json", "think": False,
             "options": {"temperature": 0}, "keep_alive": "30m",
             "messages": [{"role": "system", "content": ACT_PROMPT}, {"role": "user", "content": user}]}
@@ -169,7 +219,7 @@ def act(goal, scan, in_path=None, history=(), model=MODEL):
         why = str(data.get("why", ""))[:100]
     if action == "fwd" and obs["in_path"] <= 25:   # belt and braces on top of the rover's 15 cm check
         action, why = "done", f"Blocked {obs['in_path']} cm ahead, stopping instead of driving."
-    return {"action": action, "why": why, "obs": obs, "ms": int((time.time() - t) * 1000)}
+    return {"action": action, "why": why, "obs": obs, "camera": view, "ms": int((time.time() - t) * 1000)}
 
 
 # ---------- See: describe one camera picture (advisory only, never drives) ----------
