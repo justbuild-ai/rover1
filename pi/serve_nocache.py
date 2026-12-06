@@ -9,7 +9,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import robo_llm
 
-VERSION = "1.1.0"   # helper release (semantic versioning)
+VERSION = "1.2.0"   # helper release (semantic versioning)
 
 class NoCache(SimpleHTTPRequestHandler):
     def end_headers(self):

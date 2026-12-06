@@ -181,14 +181,36 @@ and reply with JSON only:
 If the picture is too dark, blurry or blocked, set clear false, suggest "none" and say so."""
 
 SEE_ACTIONS = {"fwd", "left", "right", "back", "none"}
+# Optional object detector (YOLO service on a computer on the home network). Unset = Gemma only.
+YOLO_URL = os.environ.get("ROBO_YOLO_URL", "")   # e.g. http://<mac-mini>:8091/detect
+
+def detect(image_b64):
+    """Labeled boxes from the YOLO service: [{label, conf, box: [x1, y1, x2, y2] as 0-1 of the picture}]."""
+    if not YOLO_URL:
+        return [], None
+    try:
+        req = urllib.request.Request(YOLO_URL, json.dumps({"image": image_b64}).encode(),
+                                     {"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=3) as r:
+            d = json.load(r)
+        return list(d.get("objects") or [])[:20], d.get("ms")
+    except Exception:
+        return [], None
+
+def where(box):
+    cx = (box[0] + box[2]) / 2
+    return "left" if cx < 0.35 else "right" if cx > 0.65 else "ahead"
 MAX_IMAGE_B64 = 1_500_000      # about 1.1 MB of JPEG; the page sends ~30-60 KB
 
 def see(image_b64, model=MODEL):
     """image_b64: JPEG as base64 (no data: prefix). Returns what the model sees; suggestions are not executed."""
+    objects, yolo_ms = detect(image_b64)
+    found = ", ".join(f"{o['label']} {where(o['box'])} ({int(o['conf'] * 100)}%)" for o in objects) or "none"
     body = {"model": model, "stream": False, "format": "json", "think": False,
             "options": {"temperature": 0}, "keep_alive": "30m",
             "messages": [{"role": "system", "content": SEE_PROMPT},
-                         {"role": "user", "content": "Camera picture:", "images": [image_b64]}]}
+                         {"role": "user", "content": f"Camera picture. Object detector found: {found}.",
+                          "images": [image_b64]}]}
     t = time.time()
     req = urllib.request.Request(OLLAMA, json.dumps(body).encode(), {"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=60) as r:
@@ -204,4 +226,5 @@ def see(image_b64, model=MODEL):
     if suggest == "fwd" and not clear:       # never suggest driving into something the model itself flagged
         suggest = "none"
     return {"ahead": str(data.get("ahead", "No answer"))[:120], "clear": clear, "suggest": suggest,
-            "why": str(data.get("why", ""))[:100], "ms": int((time.time() - t) * 1000)}
+            "why": str(data.get("why", ""))[:100], "ms": int((time.time() - t) * 1000),
+            "objects": objects, "yolo_ms": yolo_ms}

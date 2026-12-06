@@ -3,6 +3,10 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## Helper 1.2.0 and Eye page 0.2.0 (2026-12-06)
+- Optional object detector: if `ROBO_YOLO_URL` is set, the helper asks a YOLO service (YOLO26 nano, about 20 ms on an M4 Mac mini) for labeled boxes, passes the list to the offline model with the picture, and returns the boxes to the page.
+- Eye page draws the labeled boxes over the live camera view. The YOLO service is not part of this repository (Ultralytics is AGPL-3.0); the helper only calls it over HTTP.
+
 ## Helper 1.1.0 and Eye page 0.1.0 (2026-12-06)
 - New `web/eye.html`: camera page for an old phone riding on the rover (reference: Nexus 5, Chrome 44). Every 2, 4 or 8 s it sends one picture to the helper and shows what the offline model sees and the move it would suggest. See only: nothing is sent to the rover.
 - Helper: `POST /see` (picture in, description and suggested move out). A forward suggestion is dropped when the model itself says the path is not clear.

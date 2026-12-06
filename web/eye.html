@@ -12,7 +12,8 @@
   html, body { margin: 0; background: #101317; color: #e8ebef; font: 16px/1.4 Roboto, "Helvetica Neue", Arial, sans-serif; }
   .wrap { display: flex; flex-direction: column; height: 100vh; }
   .view { position: relative; flex: 1; background: #000; overflow: hidden; }
-  video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  video { width: 100%; height: 100%; object-fit: contain; display: block; }
+  #boxes { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
   .card { position: absolute; left: 10px; right: 10px; bottom: 10px; background: rgba(16, 19, 23, 0.86);
           border-radius: 10px; padding: 10px 12px; }
   .ahead { font-size: 20px; font-weight: 600; }
@@ -35,6 +36,7 @@
 <div class="wrap">
   <div class="view">
     <video id="video" autoplay muted playsinline></video>
+    <canvas id="boxes"></canvas>
     <div class="card">
       <div class="ahead" id="ahead">Tap Start to turn on the camera.</div>
       <div class="why" id="why">Pictures go to the offline model on the home network. Nothing is sent to the rover.</div>
@@ -50,7 +52,7 @@
     </select>
     <div class="stat" id="stat">Not running</div>
   </div>
-  <div class="note">ROVER1 Eye 0.1.0 · see only: suggestions are shown, never driven</div>
+  <div class="note">ROVER1 Eye 0.2.0 · see only: suggestions are shown, never driven</div>
 </div>
 <canvas id="canvas" width="480" height="360" style="display:none"></canvas>
 <script>
@@ -67,6 +69,25 @@
     var m = el('move');
     m.textContent = 'Suggested move: ' + ({fwd: 'forward', back: 'back', left: 'turn left', right: 'turn right'}[suggest] || 'none');
     m.className = 'move ' + (suggest === 'fwd' ? 'clear' : (clear === false ? 'blocked' : ''));
+  }
+
+  // Labeled boxes from the object detector, drawn over the letterboxed video (object-fit: contain).
+  function drawBoxes(objs) {
+    var c = el('boxes'), g = c.getContext('2d');
+    c.width = c.clientWidth; c.height = c.clientHeight;
+    g.clearRect(0, 0, c.width, c.height);
+    if (!objs || !video.videoWidth) { return; }
+    var s = Math.min(c.width / video.videoWidth, c.height / video.videoHeight);
+    var w = video.videoWidth * s, h = video.videoHeight * s, x0 = (c.width - w) / 2, y0 = (c.height - h) / 2;
+    g.lineWidth = 3; g.font = 'bold 16px sans-serif';
+    for (var i = 0; i < objs.length; i++) {
+      var b = objs[i].box, x = x0 + b[0] * w, y = y0 + b[1] * h, bw = (b[2] - b[0]) * w, bh = (b[3] - b[1]) * h;
+      var label = objs[i].label + ' ' + Math.round(objs[i].conf * 100) + '%';
+      g.strokeStyle = '#ffd23f'; g.strokeRect(x, y, bw, bh);
+      var tw = g.measureText(label).width + 8;
+      g.fillStyle = '#ffd23f'; g.fillRect(x, Math.max(0, y - 22), tw, 22);
+      g.fillStyle = '#101317'; g.fillText(label, x + 4, Math.max(16, y - 6));
+    }
   }
 
   function attach(s) {
@@ -117,7 +138,9 @@
       try { r = JSON.parse(xhr.responseText); } catch (e) { r = {ahead: 'Bad answer from the helper.'}; }
       sent++;
       show(r.ahead || 'No answer', r.why, r.suggest, r.clear);
-      el('stat').textContent = sent + ' pictures · last ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s';
+      drawBoxes(r.objects);
+      el('stat').textContent = sent + ' pictures · last ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s' +
+        (r.yolo_ms != null ? ' · objects ' + r.yolo_ms + ' ms' : '');
       next();
     };
     xhr.onerror = xhr.ontimeout = function () {
