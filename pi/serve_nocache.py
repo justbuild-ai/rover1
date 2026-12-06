@@ -41,10 +41,10 @@ class NoCache(SimpleHTTPRequestHandler):
             n = min(int(self.headers.get("Content-Length", 0)), 2000)
             text = str(json.loads(self.rfile.read(n) or b"{}").get("text", ""))
             if not text.strip():
-                return self.reply(400, {"commands": [], "reply": "Type what you want the car to do."})
+                return self.reply(400, {"commands": [], "reply": "Type what you want the rover to do."})
             self.reply(200, robo_llm.ask(text))
         except Exception:
-            self.reply(200, {"commands": [], "reply": "The Mac Mini's model didn't answer. Use the buttons."})
+            self.reply(200, {"commands": [], "reply": "The offline model didn't answer. Use the buttons."})
 
     def do_act(self):
         """Observe-decide-act loop: {goal, scan: {angle: cm}, in_path, history} -> one action."""
@@ -58,7 +58,7 @@ class NoCache(SimpleHTTPRequestHandler):
             self.reply(200, robo_llm.act(d["goal"], scan, int(ip) if ip is not None else None,
                                          [str(h)[:60] for h in (d.get("history") or [])][:10]))
         except Exception:
-            self.reply(200, {"action": "done", "why": "The Mac Mini's model didn't answer, so the car stops."})
+            self.reply(200, {"action": "done", "why": "The offline model didn't answer, so the rover stops."})
 
 port, directory = int(sys.argv[1]), sys.argv[2]
 ThreadingHTTPServer(("", port), partial(NoCache, directory=directory)).serve_forever()

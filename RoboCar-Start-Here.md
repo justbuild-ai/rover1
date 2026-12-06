@@ -34,8 +34,9 @@ Safety is layered, and the model is never trusted alone:
    for that address (details in the user guide).
 5. **Plain English (optional):** run Ollama on a Mac or PC (`ollama pull gemma4`), copy
    `pi/robocar.env.example` to `robocar.env` on the Pi with that computer's address, restart the service.
-6. **Scenery (optional):** the Surface view uses Gemini-made images. Prompts are in `web/assets/garden/`;
-   process new ones with `swift tools/scenery_assets.swift web/assets/garden web/assets/garden/out`.
+6. **Scenery:** the garden in the Surface view is painted in code (`web/garden_art.js`), so there are no images to make.
+   To use photos instead, add a version to `web/missions.json` with its own image folder and process the images with
+   `swift tools/scenery_assets.swift <folder> <folder>/out`.
 
 ## Folder map
 

@@ -223,9 +223,9 @@
       <button type="button" data-view="surface" aria-pressed="true">Surface</button>
       <button type="button" data-view="radar" aria-pressed="false">Radar</button>
     </div>
-    <div class="surface"><canvas id="surfaceCanvas" aria-label="Simulated surface view built from the car's sensor"></canvas>
+    <div class="surface"><canvas id="surfaceCanvas" aria-label="Simulated surface view built from the rover's sensor"></canvas>
       <span class="tag" id="surfaceTag">Simulated from sensor data</span></div>
-    <svg viewBox="0 0 300 168" aria-label="What the car's sensor sees">
+    <svg viewBox="0 0 300 168" aria-label="What the rover's sensor sees">
       <path class="wedge" d="M150 158 L19.9 82.9 A150 150 0 0 1 280.1 82.9 Z"/>
       <path class="ring" d="M106.7 133 A50 50 0 0 1 193.3 133"/>
       <path class="ring" d="M63.4 108 A100 100 0 0 1 236.6 108"/>
@@ -251,15 +251,15 @@
     </div>
     <button class="look" id="look" data-cmd="scan" aria-label="Look around: sweep the sensor once">
       <svg viewBox="0 0 24 24"><path d="M12 12L19 5"/><circle cx="12" cy="12" r="8"/></svg>Look around</button>
-    <div class="nolink">Not connected. Tap Connect to car, then pick ELEGOO BT16.</div>
+    <div class="nolink">Not connected. Tap Connect to rover, then pick ELEGOO BT16.</div>
   </section>
 
   <div class="state">
-    <span class="mode" id="mode">Waiting for the car</span>
+    <span class="mode" id="mode">Waiting for the rover</span>
     <span class="last" id="last">–</span>
   </div>
 
-  <button class="connect" id="connect">Connect to car</button>
+  <button class="connect" id="connect">Connect to rover</button>
 
   <div class="modes" id="modes" data-active="">
     <button data-cmd="go" data-mode="EXPLORE">Explore</button>
@@ -288,7 +288,7 @@
       <button type="button" data-kind="loop" aria-pressed="false">Live loop</button>
     </div>
     <form id="askForm" autocomplete="off">
-      <input id="askText" enterkeyhint="send" placeholder="Tell the car what to do" aria-label="Tell the car what to do">
+      <input id="askText" enterkeyhint="send" placeholder="Tell the rover what to do" aria-label="Tell the rover what to do">
       <button class="send" id="askSend" aria-label="Ask"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
     </form>
     <p class="note" id="askNote">Checking the Mac Mini's offline model…</p>
@@ -306,6 +306,7 @@
   <div class="msg" id="diag"></div>
 </main>
 
+<script src="garden_art.js"></script>
 <script>
 const SERVICE = 0xffe0, NOTIFY = 0xffe1, WRITE = 0xffe2;
 const MODE_LABEL = { EXPLORE: "Exploring", FOLLOW: "Following you", PAUSED: "Stopped", MANUAL: "Manual" };
@@ -353,7 +354,7 @@ function plot(zone, cm) {
               dot.style.fill = COLOR[t]; }
 }
 
-let MISSIONS = { rover1: { name: "ROVER1", label: "Garden", dir: "garden", rock: "obstacle", n: 6, look: "garden" } };
+let MISSIONS = { rover1: { name: "ROVER1", label: "Garden", dir: "garden", rock: "obstacle", n: 6, look: "garden", art: "garden" } };
 
 // ---- Surface view: a simulated drive (garden, or other scenery) built from real telemetry ----
 // Pose comes from dead reckoning (commands + calibrated speed). Rocks sit where the sensor got echoes.
@@ -371,9 +372,11 @@ const sim = (() => {
     M = MISSIONS[key] || Object.values(MISSIONS)[0]; IMG = {}; pano = null; groundPat = null;
     for (const n of ["horizon.jpg", "ground.jpg", ...(M.sky ? [M.sky + ".png"] : []), "rover-straight.png", "rover-left.png", "rover-right.png",
                      ...Array.from({ length: M.n }, (_, i) => M.rock + (i + 1) + ".png")]) {
-      const i = new Image(); i.src = `assets/${M.dir}/${n}`; IMG[n.split(".")[0]] = i;
+      const i = new Image(); if (!M.art) i.src = `assets/${M.dir}/${n}`; IMG[n.split(".")[0]] = i;
     }
     const mine = IMG;
+    if (M.art === "garden" && window.gardenArt)          // painted in code (garden_art.js), no image files
+      gardenArt().then(art => { if (IMG !== mine) return; for (const k in art) if (mine[k]) mine[k].src = art[k]; });
     IMG.horizon.onload = () => {           // fade the panorama's foreground into the textured ground
       if (IMG !== mine) return;
       const i = mine.horizon, c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight;
@@ -567,7 +570,7 @@ const sim = (() => {
       ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.beginPath(); ctx.ellipse(bx, by + 2, w * 0.7, h * 0.35, 0, 0, Math.PI * 2); ctx.fill();
       const turning = now < turnPose.until ? turnPose.dir : "straight";
       const rv = ok(IMG["rover-" + turning]) ? IMG["rover-" + turning] : IMG["rover-straight"];
-      if (ok(rv)) { const rw = w * 1.25, rh = rw * rv.naturalHeight / rv.naturalWidth; ctx.drawImage(rv, bx - rw / 2, by - rh * 0.9, rw, rh); }
+      if (ok(rv)) { const rw = w * 1.5, rh = rw * rv.naturalHeight / rv.naturalWidth; ctx.drawImage(rv, bx - rw / 2, by - rh * 0.9, rw, rh); }
       else { ctx.fillStyle = "#1a1a1a"; for (const sxw of [-0.62, 0.42]) ctx.fillRect(bx + w * sxw, by - h * 0.55, w * 0.2, h * 0.75);
       ctx.fillStyle = "#e9e9e7"; ctx.fillRect(bx - w * 0.42, by - h * 0.95, w * 0.84, h * 0.6);
       ctx.fillStyle = "#c9a227"; ctx.fillRect(bx - w * 0.42, by - h * 0.42, w * 0.84, h * 0.08);
@@ -765,12 +768,12 @@ async function connect() {
 
 async function onDisconnect() {
   writer = null; setConnected(false);
-  setMsg("Lost the car, probably out of range. Trying again.", true);
+  setMsg("Lost the rover, probably out of range. Trying again.", true);
   for (let i = 0; i < 10 && wantConnected && !(device.gatt.connected); i++) {
     await new Promise(r => setTimeout(r, 1500));
     try { await attach(); return; } catch (e) {}
   }
-  if (!device.gatt.connected) setMsg("Couldn't reconnect. Walk closer to the car and tap Connect.", true);
+  if (!device.gatt.connected) setMsg("Couldn't reconnect. Walk closer to the rover and tap Connect.", true);
 }
 
 $("connect").addEventListener("click", connect);
@@ -838,7 +841,7 @@ let kind = "plan";
 document.querySelectorAll("#kind button").forEach(b => b.addEventListener("click", () => {
   kind = b.dataset.kind; $("kind").dataset.kind = kind; $("ask").dataset.kind = kind;
   document.querySelectorAll("#kind button").forEach(x => x.setAttribute("aria-pressed", x === b));
-  $("askText").placeholder = kind === "loop" ? "Give the car a goal" : "Tell the car what to do";
+  $("askText").placeholder = kind === "loop" ? "Give the rover a goal" : "Tell the rover what to do";
   $("askNote").textContent = kind === "loop"
     ? "Try “explore without hitting anything” or “face the most open direction”. Up to 20 steps; STOP ends it."
     : "Try “explore for 20 seconds, then stop” or “turn around”.";
@@ -865,7 +868,7 @@ async function runLoop(goal) {
     $("askNote").textContent = `Step ${n}: looking around`;
     const seen = await scanOnce(r);
     if (r.cancelled) break;
-    if (!seen) { logRow(n, "No scan came back from the car. Stopped.", true); break; }
+    if (!seen) { logRow(n, "No scan came back from the rover. Stopped.", true); break; }
     $("askNote").textContent = `Step ${n}: deciding`;
     let res = null;
     for (let tryNo = 0; tryNo < 3 && !res && !r.cancelled; tryNo++) {   // Wi-Fi blips: retry twice
@@ -894,7 +897,7 @@ $("askForm").addEventListener("submit", async e => {
   const text = $("askText").value.trim();
   if (!text || !modelOk) return;
   if (kind === "loop") {
-    if (!writer) { $("askNote").textContent = "Connect to the car first."; return; }
+    if (!writer) { $("askNote").textContent = "Connect to the rover first."; return; }
     cancelPlan(); $("askText").value = ""; $("askText").blur(); runLoop(text); return;
   }
   $("log").replaceChildren();

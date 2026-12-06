@@ -76,9 +76,9 @@ Movement is estimated: from the commands sent in Manual (calibrated speed and tu
 car reports in Explore and Follow. There are no wheel encoders, so it drifts from reality over time.
 The horizon, ground and sky are scenery. **Radar** switches to the flat view; the page remembers your choice.
 
-Scenery images (made with Gemini) live in `web/assets/garden/`, with their prompts in the same folder. To process new
-ones: `swift tools/scenery_assets.swift web/assets/garden web/assets/garden/out`, then copy `out/*` to the Pi's
-`projects/robocar/web/assets/garden/`. Any missing image falls back to a drawn version.
+The garden is painted in code when the page loads (`web/garden_art.js`): sky, sun, hills, trees, fence, flower bed,
+lawn, six obstacles and the rover, all lit from the same side. Photo scenery is also supported: a version in
+`web/missions.json` can point to an image folder (process images with `tools/scenery_assets.swift`).
 
 Page versions (name at the top, scenery folder, optional comms delay) are listed in `web/missions.json`. With more
 than one entry the page shows a picker under the header.

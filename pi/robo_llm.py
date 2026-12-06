@@ -1,6 +1,6 @@
-"""Turn a plain-English request into car commands with an offline model on a computer running Ollama.
+"""Turn a plain-English request into rover commands with an offline model on a computer running Ollama.
 Used by serve_nocache.py (POST /ask). Everything the model returns is checked against a whitelist;
-the phone page shows the plan and runs it over Bluetooth. The model never talks to the car directly."""
+the phone page shows the plan and runs it over Bluetooth. The model never talks to the rover directly."""
 import json, os, re, time, urllib.request
 
 # Where the offline model runs (Ollama). Set in robocar.env next to this file (see robocar.env.example).
@@ -19,8 +19,8 @@ SPINUP_CM = 4.0        # distance lost getting up to speed, per drive step
 DEG_PER_STEP = 45      # one left/right step at turnms 395 (calibrated: 8 steps ~ 360 deg, +/- ~15 deg on carpet)
 MAX_DRIVE_CM = 600
 
-PROMPT = """You turn a person's request into commands for a small robot car. Reply with JSON only:
-{"commands": [...], "reply": "<one short sentence saying what the car will do>"}
+PROMPT = """You turn a person's request into commands for a small robot rover. Reply with JSON only:
+{"commands": [...], "reply": "<one short sentence saying what the rover will do>"}
 
 Commands (strings, run in order):
 - "go"        explore the room on its own, avoiding obstacles
@@ -90,7 +90,7 @@ def clean(cmds):
         if m and m[1] in SETTINGS:
             lo, hi = SETTINGS[m[1]]
             out.append(f"{m[1]} {max(lo, min(hi, int(m[2])))}"); continue
-        return None, f"The model suggested something the car doesn't know ({c}), so nothing will run."
+        return None, f"The model suggested something the rover doesn't know ({c}), so nothing will run."
     return out[:MAX_STEPS], None
 
 def ask(text, model=MODEL):
@@ -120,26 +120,26 @@ if __name__ == "__main__":
 
 
 # ---------- Observe -> decide -> act (one step per call) ----------
-ACT_PROMPT = """You drive a small robot car one step at a time toward a goal. Each turn you get what its
+ACT_PROMPT = """You drive a small robot rover one step at a time toward a goal. Each turn you get what its
 distance sensor sees right now and the last few steps. Pick exactly ONE next action.
 Reply with JSON only: {"action": "...", "why": "<short reason, under 12 words>"}
 
 Actions:
-- "fwd"   drive forward about 16 cm (the car refuses if something is closer than 15 cm ahead)
+- "fwd"   drive forward about 16 cm (the rover refuses if something is closer than 15 cm ahead)
 - "back"  drive backward about 16 cm (no sensor behind, use sparingly)
 - "left"  turn about 45 degrees left in place
 - "right" turn about 45 degrees right in place
 - "done"  the goal is reached, or it cannot be reached
 
 Sensor: distances in cm to the nearest object in each direction; 300 means nothing within 3 m.
-"in_path" is the nearest object directly in front, within the car's width. Only "fwd" is safe
+"in_path" is the nearest object directly in front, within the rover's width. Only "fwd" is safe
 when in_path is above 40. Never repeat a turn back and forth more than twice; pick a side and commit."""
 
 SECTORS = [("right", 30, 59), ("front_right", 60, 83), ("ahead", 84, 96), ("front_left", 97, 120), ("left", 121, 150)]
 MAX_LOOP_STEPS = 20
 
 def summarize(scan, in_path):
-    """scan: {angle: cm} from the car's SCAN line (90 = ahead, lower = right)."""
+    """scan: {angle: cm} from the rover's SCAN line (90 = ahead, lower = right)."""
     obs = {}
     for name, lo, hi in SECTORS:
         vals = [cm for a, cm in scan.items() if lo <= int(a) <= hi]
@@ -167,6 +167,6 @@ def act(goal, scan, in_path=None, history=(), model=MODEL):
         action, why = "done", "Model gave no valid action, stopping."
     else:
         why = str(data.get("why", ""))[:100]
-    if action == "fwd" and obs["in_path"] <= 25:   # belt and braces on top of the car's 15 cm check
+    if action == "fwd" and obs["in_path"] <= 25:   # belt and braces on top of the rover's 15 cm check
         action, why = "done", f"Blocked {obs['in_path']} cm ahead, stopping instead of driving."
     return {"action": action, "why": why, "obs": obs, "ms": int((time.time() - t) * 1000)}
