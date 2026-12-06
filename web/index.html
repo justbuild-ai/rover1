@@ -659,6 +659,7 @@ function onLine(line) {
     sim.addScan(pendingScan);
     return;
   }
+  if (line.startsWith("OK watch off")) { send("watch"); return; }   // "watch" toggles: if a previous client left it on, we just turned it off
   const stepOk = line.match(/^OK step (forward|back|left|right)/);
   if (stepOk) { sim.step(stepOk[1]); return; }
   const set = line.match(/^(?:OK )?(stop|move|turnms|turn) = (\d+)/);
