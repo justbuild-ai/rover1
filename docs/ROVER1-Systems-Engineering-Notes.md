@@ -69,7 +69,7 @@ Tests run on the rover on 2026-12-05 (tiles and carpet, indoor).
 |---|---|---|
 | T1 | Pause command during Explore and Follow (sent from a laptop over Bluetooth) | Pass: stopped on command |
 | T2 | Speed against a tape measure at three speed settings | 130 ≈ 1.6 ft/s, 200 ≈ 1.9 ft/s, 255 ≈ 2.7 ft/s; planning value 36 cm/s |
-| T3 | Forward refusal near a wall | Open: implemented in firmware, formal test not yet run |
+| T3 | Forward refusal: short steps toward a door from 30 cm | Partial pass: stopped 12–14 cm from the door (sensor read 12 cm), never touched it; but the refusal was reported as "step done" (fixed in firmware 1.0.1, retest pending) |
 | T4 | Link-loss watchdog: start Explore, then send nothing | Pass: stopped after about 3 s, reported "link lost" |
 | T5 | Turn calibration with the sensor (wall-band method) | 45° per step; 4 left + 4 right returned within 9° |
 | T6 | Plain-English plans ("turn around", "drive 10 feet and do a 360") | Pass after adding deterministic expansion of distances and angles |
@@ -81,6 +81,7 @@ Tests run on the rover on 2026-12-05 (tiles and carpet, indoor).
 - A heartbeat arriving during a slow command was glued onto it (`scanhb`), so the command was rejected.
 - The status stream is a toggle; a second client connecting switched it off, freezing the display.
 - The sensor mount was 13° off after it came loose; found by the wall test, fixed mechanically.
+- A forward refusal was overwritten by "step done" when the step's time ran out, so operator, page and model were told the step succeeded. Found by T3; fixed in firmware 1.0.1 (refuse before moving, end the step, report `REFUSED`).
 
 ## 6. Known limits and risks
 

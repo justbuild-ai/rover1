@@ -3,6 +3,19 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## 1.0.1 (2026-12-05, firmware upload pending)
+
+| Part | Version |
+|---|---|
+| Rover firmware | 1.0.1 |
+| Phone page | 1.0.1 |
+| Helper on the Pi | 1.0.0 (unchanged) |
+
+- Firmware: a forward step is checked before it starts and refused at once if something is within 15 cm.
+- Firmware: a refusal ends the step and replies `REFUSED forward: too close` (or `edge`); it is no longer reported
+  as `step done`. Found by test T3.
+- Page: shows the refusal and does not animate a refused step.
+
 ## 1.0.0 (2026-12-05)
 
 | Part | Version | Where it shows |

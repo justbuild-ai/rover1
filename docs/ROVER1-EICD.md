@@ -5,10 +5,10 @@
 | Field | Value |
 |---|---|
 | Document | ROVER1-ICD-001 |
-| Revision | B |
+| Revision | C |
 | Date | 2026-12-05 |
 | Status | Released for v1.0.0, pending owner sign-off |
-| Applies to | Rover firmware 1.0.0 (settings layout `0x5F`), phone page 1.0.0, helper 1.0.0 |
+| Applies to | Rover firmware 1.0.1 (settings layout `0x5F`), phone page 1.0.1, helper 1.0.0 |
 | Prepared by | S. Puscau, with Claude (AI-assisted) |
 | Approved by | Pending |
 
@@ -18,6 +18,7 @@
 |---|---|---|
 | A | 2026-12-05 | First issue, informal: power, pins, BLE, command protocol, settings (firmware layouts `0x5D` to `0x5F`) |
 | B | 2026-12-05 | Restructured as a formal ICD for release 1.0.0: document control, interface register, data dictionary, timing, error handling, HTTP interfaces, verification matrix. Corrected default values (turnms, trim, turnbias) and status line format (`pwm`) |
+| C | 2026-12-05 | Firmware 1.0.1: forward refusal checked before a step starts, ends the step and replies `REFUSED forward: too close` / `REFUSED forward: edge`; the event is no longer overwritten by `step done` |
 
 ## 1. Scope
 
@@ -137,7 +138,7 @@ Run time per the kit: about 2 hours.
 | `go`, `g`, `explore` | Enter EXPLORE | `MODE EXPLORE` |
 | `follow` | Enter FOLLOW | `MODE FOLLOW` |
 | `pause`, `p` | Stop motors, centre the sensor, PAUSED | `MODE PAUSED` |
-| `fwd` / `back` | One drive step of `move` ms (enters MANUAL) | `OK step forward` / `OK step back` |
+| `fwd` / `back` | One drive step of `move` ms (enters MANUAL) | `OK step forward` / `OK step back`, or `REFUSED forward: too close` / `REFUSED forward: edge` |
 | `left` / `right` | One spin step of `turnms` ms (right adds `turnbias`) | `OK step left` / `OK step right` |
 | `faster` / `slower` | `speed` ± 10, saved | `OK speed = N` |
 | `scan` | Stop, sweep the sensor once | `SCAN` line (7.4), then a status line with `last: scan done` |
@@ -187,7 +188,7 @@ Events (`last:`): `starting`, `cruising`, `following`, `looking for you`, `manua
 `paused by command`, `too close, won't drive forward`, `edge, won't drive forward`, `edge, not following`,
 `link lost, stopped`.
 
-Unsolicited lines: `FW <version>` at power-on; `MODE <name>` on every mode change; `Blocked`, `Stuck`,
+Unsolicited lines: `FW <version>` at power-on; `REFUSED forward: <reason>` when a step is refused mid-way; `MODE <name>` on every mode change; `Blocked`, `Stuck`,
 `Edge! (no floor ahead)` when the explorer starts an escape; `Link lost, stopped`.
 
 ### 7.7 Error handling
@@ -197,7 +198,7 @@ Unsolicited lines: `FW <version>` at power-on; `MODE <name>` on every mode chang
 | Unknown command | `? unknown: <word>  (type help)` | Show it; do not retry automatically |
 | Value outside range | Clamped; reply shows the stored value | Read back the reply |
 | Command over 39 characters | Truncated | Keep commands short |
-| Forward step with an obstacle under 15 cm | Refused, `last: too close, won't drive forward` | Treat as a safety refusal, not a fault |
+| Forward step with an obstacle under 15 cm (before or during the step) | Motors stop, step ends, `REFUSED forward: too close`, `last: too close, won't drive forward` | Treat as a safety refusal, not a fault; do not count the step as driven |
 | No message for `watchdog` s while moving | Stops (PAUSED), `Link lost, stopped` | Send `hb` every 1 s |
 | Second client connects | Refused by the BLE module (one client) | Disconnect the other client first |
 
@@ -297,7 +298,7 @@ Methods: **T** test, **I** inspection, **A** analysis, **D** demonstration. Test
 | IF-B service, characteristics, one client | T | Phone and laptop clients; second client refused | Verified |
 | IF-L commands and replies (7.2) | T | Command-by-command checks over USB and BLE | Verified |
 | Status line and data dictionary (7.3, 7.5) | T | Parsed by the page; values checked against a wall at 66 cm (T7) | Verified |
-| Forward refusal under 15 cm (7.7) | T | T3 | Open: formal test pending |
+| Forward refusal under 15 cm (7.7) | T | T3: stopped 12–14 cm from a door | Partial: stop verified on 1.0.0; reporting fix in 1.0.1, retest pending |
 | Watchdog stop (7.7, 8) | T | T4 | Verified |
 | Turn and step timing (8) | T | T2, T5 | Verified |
 | HTTP helper API (10.1) | T | Health and plan requests from the page and command line | Verified |
@@ -307,7 +308,7 @@ Methods: **T** test, **I** inspection, **A** analysis, **D** demonstration. Test
 
 | ID | Item |
 |---|---|
-| OI-1 | Formal test of the 15 cm forward refusal (T3) |
+| OI-1 | Retest T3 on firmware 1.0.1: expect `REFUSED forward: too close` and no motion inside 15 cm |
 | OI-2 | Line tracker polarity on a real edge before enabling `edge` |
 | OI-3 | Bluetooth range measurement |
 

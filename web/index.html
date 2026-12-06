@@ -356,7 +356,7 @@ function plot(zone, cm) {
               dot.style.fill = COLOR[t]; }
 }
 
-const PAGE_VERSION = "1.0.0";   // semantic versioning; firmware and helper versions are read at runtime
+const PAGE_VERSION = "1.0.1";   // semantic versioning; firmware and helper versions are read at runtime
 const VER = { page: PAGE_VERSION, fw: null, helper: null };
 function showVersions() {
   $("versions").textContent = [`Page ${VER.page}`, VER.fw && `Rover firmware ${VER.fw}`, VER.helper && `Helper ${VER.helper}`].filter(Boolean).join(", ");
@@ -432,6 +432,7 @@ const sim = (() => {
     if (/won't drive/.test(last) && motion && motion.dir === "forward") motion = null;
   }
   function beam() { beamT = performance.now(); }
+  function refused() { if (motion && motion.dir === "forward") motion = null; }
   function setTurn(v) { turnPwm = v; }
   // wheel speed (cm/s) from motor PWM: motors stall below ~40; fits the tape runs (130 = 36, 200 = 58-64, 255 = 82-86 cm/s)
   const wheelCm = p => Math.sign(p) * Math.max(0, Math.abs(p) - 40) * 0.4;
@@ -588,7 +589,7 @@ const sim = (() => {
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  return { addScan, step, status, beam, loadSet, setTurn };
+  return { addScan, step, status, beam, loadSet, setTurn, refused };
 })();
 
 // Versions of the page (name, scenery folder, optional radio delay) come from missions.json;
@@ -670,6 +671,7 @@ function onLine(line) {
   const fw = line.match(/^FW (\S+)/);
   if (fw) { VER.fw = fw[1]; showVersions(); return; }
   if (/^\? unknown: version/.test(line)) { VER.fw = "before 1.0.0"; showVersions(); return; }
+  if (line.startsWith("REFUSED")) { sim.refused(); setMsg("Rover refused to drive forward: " + line.split(":")[1].trim() + ".", true); return; }
   const stepOk = line.match(/^OK step (forward|back|left|right)/);
   if (stepOk) { sim.step(stepOk[1]); return; }
   const set = line.match(/^(?:OK )?(stop|move|turnms|turn) = (\d+)/);

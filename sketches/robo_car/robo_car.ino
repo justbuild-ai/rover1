@@ -32,7 +32,7 @@ struct Settings {
   int turnbias;   // ms added to RIGHT turn steps (negative = shorter) so left and right steps match
   int watchdog;   // s without hearing anything before the car stops itself (0 = off)
 };
-#define FW_VERSION "1.0.0"   // firmware release (semantic versioning); MAGIC below is the settings layout
+#define FW_VERSION "1.0.1"   // firmware release (semantic versioning); MAGIC below is the settings layout
 const byte MAGIC = 0x5F;  // 0x5F: added watchdog (2026-12-05)
 // Defaults include the tuning done on 2026-12-04 (speed 130, stop 32 ...)
 const Settings DEFAULTS = {MAGIC, 130, 90, 100, 60, 32, 55, 20, 180, 300,
@@ -191,8 +191,18 @@ enum Dir { NONE, FWD, BACK, LEFT, RIGHT };
 byte manualDir = NONE;
 unsigned long manualUntil = 0;  // one step: moves until this time, then stops
 
+void refuseForward() {   // safety refusal: end the step and keep the reason visible (not "step done")
+  stopCar(); manualDir = NONE; manualUntil = 0;
+  lastEvent = "too close, won't drive forward";
+  Serial.println(F("REFUSED forward: too close"));
+}
+
 void manualCommand(byte dir) {
   if (mode != MANUAL) setMode(MANUAL);
+  if (dir == FWD) {                        // check before moving at all
+    long d = ping();
+    if (d > 2 && d < 15) { refuseForward(); return; }
+  }
   manualDir = dir;
   long ms = dir == LEFT ? cfg.turnms : dir == RIGHT ? cfg.turnms + cfg.turnbias : cfg.move;
   manualUntil = millis() + max(50L, ms);
@@ -434,8 +444,8 @@ void manualStep() {
 
   if (manualDir == FWD) {
     long d = ping();
-    if (d > 2 && d < 15) { stopCar(); lastEvent = "too close, won't drive forward"; return; }
-    if (edgeAhead()) { stopCar(); lastEvent = "edge, won't drive forward"; return; }
+    if (d > 2 && d < 15) { refuseForward(); return; }
+    if (edgeAhead()) { stopCar(); manualDir = NONE; manualUntil = 0; lastEvent = "edge, won't drive forward"; Serial.println(F("REFUSED forward: edge")); return; }
     drive(cfg.speed, cfg.speed);
   } else if (manualDir == BACK)  drive(-cfg.speed, -cfg.speed);
   else if (manualDir == LEFT)    drive(-cfg.turn, cfg.turn);
