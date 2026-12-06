@@ -60,7 +60,7 @@ Only Chrome can use Bluetooth from a web page. DuckDuckGo, Samsung Internet and 
 | Radar scope | What the sensor sees: dots for left, ahead and right at their real distance |
 | Dot / number colour | White = clear, amber = under 1 m, red = inside the stop distance |
 | Dashed red ring | The rover's stop distance |
-| Shaded outline + small dots | Last sensor sweep (**Look around** button, or every step of a Live loop): shaded = open space, dots = echoes. Fades after 10 s. Misses thin and soft things |
+| Shaded outline + small dots | Last sensor sweep (**Look around** button, or every step of a Goal): shaded = open space, dots = echoes. Fades after 10 s. Misses thin and soft things |
 | Sweep line | Moves wide in Explore, narrow in Follow, still when stopped |
 | Mode / Last event | Current mode and what it just did ("Path clear", "Obstacle, turning away") |
 | Step arrows (round pad) | One move per tap; the red disc in the middle is STOP |
@@ -69,7 +69,7 @@ Only Chrome can use Bluetooth from a web page. DuckDuckGo, Samsung Internet and 
 ### Surface view (simulation)
 
 The card at the top opens on **Surface**: a simulated garden seen from behind the rover, built from real data.
-Obstacles appear where the sensor got echoes (after **Look around**, each Live loop step, and while exploring),
+Obstacles appear where the sensor got echoes (after **Look around**, each Goal step, and while exploring),
 amber under 1 m, red inside the stop distance. The three labelled pins are the live left / ahead / right readings.
 Movement is estimated: from the commands sent in Manual (calibrated speed and turn), and from the wheel speeds the
 rover reports in Explore and Follow. There are no wheel encoders, so it drifts from reality over time.
@@ -109,7 +109,7 @@ Nothing goes to the internet. It answers in about 2 seconds with a plan, shown a
 - It needs the computer running the offline model awake and online. If it isn't, the box is greyed out and the buttons still work.
 - Turns are estimates: one turn step is about 45°, depending on the floor.
 
-**Live loop** (the switch above the box): type a goal instead, for example "explore without hitting anything".
+**Goal** (live loop; the switch above the box): type a goal instead, for example "explore without hitting anything".
 The rover repeats three things, up to 20 times: looks around (sensor sweep), lets the model pick one move,
 does that move. Each decision appears as a numbered line with the model's reason. STOP or Cancel ends it.
 
