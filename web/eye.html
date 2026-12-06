@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROVER1 Eye</title>
+<!-- Camera page for an old phone riding on the rover (version 0.1.0, "see only").
+     Every few seconds it sends one picture to the helper (POST /see), which asks the offline model what is
+     ahead. It shows the answer and the move the model would make. It never sends anything to the rover.
+     Written in ES5 on purpose: the reference camera phone (Nexus 5) runs Chrome 44. -->
+<style>
+  html, body { margin: 0; background: #101317; color: #e8ebef; font: 16px/1.4 Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .wrap { display: flex; flex-direction: column; height: 100vh; }
+  .view { position: relative; flex: 1; background: #000; overflow: hidden; }
+  video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card { position: absolute; left: 10px; right: 10px; bottom: 10px; background: rgba(16, 19, 23, 0.86);
+          border-radius: 10px; padding: 10px 12px; }
+  .ahead { font-size: 20px; font-weight: 600; }
+  .why { color: #aab2bd; font-size: 14px; margin-top: 2px; }
+  .move { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 6px; font-weight: 700;
+          background: #2a3038; }
+  .move.clear { background: #1f5f3a; }
+  .move.blocked { background: #7a2e2e; }
+  .bar { display: flex; align-items: center; padding: 10px; background: #181c21; }
+  .bar > * { margin-right: 10px; }
+  .bar button { font: inherit; font-weight: 600; padding: 10px 16px; border: 0; border-radius: 8px;
+                background: #3a72d8; color: #fff; }
+  .bar button.stop { background: #555d68; }
+  .bar select { font: inherit; padding: 8px; background: #22272e; color: #e8ebef; border: 1px solid #3a414b; border-radius: 6px; }
+  .stat { margin-left: auto; color: #aab2bd; font-size: 13px; text-align: right; }
+  .note { padding: 6px 10px 10px; color: #7d8794; font-size: 12px; background: #181c21; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="view">
+    <video id="video" autoplay muted playsinline></video>
+    <div class="card">
+      <div class="ahead" id="ahead">Tap Start to turn on the camera.</div>
+      <div class="why" id="why">Pictures go to the offline model on the home network. Nothing is sent to the rover.</div>
+      <span class="move" id="move">Suggested move: none</span>
+    </div>
+  </div>
+  <div class="bar">
+    <button id="toggle">Start</button>
+    <select id="every" aria-label="Time between pictures">
+      <option value="2000">Every 2 s</option>
+      <option value="4000" selected>Every 4 s</option>
+      <option value="8000">Every 8 s</option>
+    </select>
+    <div class="stat" id="stat">Not running</div>
+  </div>
+  <div class="note">ROVER1 Eye 0.1.0 · see only: suggestions are shown, never driven</div>
+</div>
+<canvas id="canvas" width="480" height="360" style="display:none"></canvas>
+<script>
+(function () {
+  var video = document.getElementById('video');
+  var canvas = document.getElementById('canvas');
+  var ctx = canvas.getContext('2d');
+  var el = function (id) { return document.getElementById(id); };
+  var running = false, timer = null, sent = 0, stream = null;
+
+  function show(ahead, why, suggest, clear) {
+    el('ahead').textContent = ahead;
+    el('why').textContent = why || '';
+    var m = el('move');
+    m.textContent = 'Suggested move: ' + ({fwd: 'forward', back: 'back', left: 'turn left', right: 'turn right'}[suggest] || 'none');
+    m.className = 'move ' + (suggest === 'fwd' ? 'clear' : (clear === false ? 'blocked' : ''));
+  }
+
+  function attach(s) {
+    stream = s;
+    if ('srcObject' in video) { video.srcObject = s; } else { video.src = window.URL.createObjectURL(s); }
+    video.play();
+  }
+
+  // Back camera: modern API if present, otherwise the Chrome 44 prefixed API with MediaStreamTrack.getSources.
+  function openCamera(ok, fail) {
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment', width: 640, height: 480}, audio: false})
+        .then(ok, fail);
+      return;
+    }
+    var gum = navigator.webkitGetUserMedia || navigator.getUserMedia;
+    if (!gum) { fail({name: 'This browser has no camera support'}); return; }
+    function open(id) {
+      var v = id ? {optional: [{sourceId: id}]} : true;   // no size limits: Chrome 44 crashed with them
+      gum.call(navigator, {video: v, audio: false}, ok, fail);
+    }
+    if (window.MediaStreamTrack && MediaStreamTrack.getSources) {
+      MediaStreamTrack.getSources(function (list) {
+        var id = null;
+        for (var i = 0; i < list.length; i++) { if (list[i].kind === 'video' && list[i].facing === 'environment') { id = list[i].id; } }
+        open(id);
+      });
+    } else { open(null); }
+  }
+
+  function next() {
+    if (!running) { return; }
+    timer = setTimeout(snap, parseInt(el('every').value, 10));
+  }
+
+  function snap() {
+    if (!running) { return; }
+    if (!video.videoWidth) { next(); return; }
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    var data = canvas.toDataURL('image/jpeg', 0.7);
+    var t0 = Date.now();
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '/see', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.timeout = 65000;
+    xhr.onload = function () {
+      var r = {};
+      try { r = JSON.parse(xhr.responseText); } catch (e) { r = {ahead: 'Bad answer from the helper.'}; }
+      sent++;
+      show(r.ahead || 'No answer', r.why, r.suggest, r.clear);
+      el('stat').textContent = sent + ' pictures · last ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s';
+      next();
+    };
+    xhr.onerror = xhr.ontimeout = function () {
+      show('Cannot reach the helper on the Pi.', 'Check the Wi-Fi. Trying again.', 'none', null);
+      next();
+    };
+    xhr.send(JSON.stringify({image: data}));
+  }
+
+  function start() {
+    el('ahead').textContent = 'Opening the camera...';
+    openCamera(function (s) {
+      attach(s);
+      running = true;
+      el('toggle').textContent = 'Pause';
+      el('toggle').className = 'stop';
+      el('stat').textContent = 'Running';
+      show('Camera on. First picture coming.', '', 'none', null);
+      timer = setTimeout(snap, 1500);
+    }, function (e) {
+      show('Camera not available.', (e && e.name ? e.name : 'Unknown error') + '. Allow the camera for this page.', 'none', null);
+    });
+  }
+
+  function stop() {
+    running = false;
+    clearTimeout(timer);
+    if (stream) {
+      var tracks = stream.getTracks ? stream.getTracks() : [];
+      for (var i = 0; i < tracks.length; i++) { tracks[i].stop(); }
+      if (!tracks.length && stream.stop) { stream.stop(); }
+      stream = null;
+    }
+    el('toggle').textContent = 'Start';
+    el('toggle').className = '';
+    el('stat').textContent = 'Paused · ' + sent + ' pictures';
+  }
+
+  el('toggle').onclick = function () { if (running) { stop(); } else { start(); } };
+})();
+</script>
+</body>
+</html>

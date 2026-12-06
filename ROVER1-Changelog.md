@@ -3,6 +3,11 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## Helper 1.1.0 and Eye page 0.1.0 (2026-12-06)
+- New `web/eye.html`: camera page for an old phone riding on the rover (reference: Nexus 5, Chrome 44). Every 2, 4 or 8 s it sends one picture to the helper and shows what the offline model sees and the move it would suggest. See only: nothing is sent to the rover.
+- Helper: `POST /see` (picture in, description and suggested move out). A forward suggestion is dropped when the model itself says the path is not clear.
+- Found while testing: Chrome 44 crashes when the page asks for a camera size; the page now asks for the default size.
+
 ## Page 1.2.2 (2026-12-05)
 
 - Small labels use the engineering terms: Plan = **open loop** (no feedback while running), Goal = **closed

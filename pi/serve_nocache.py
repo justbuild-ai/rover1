@@ -1,14 +1,15 @@
 """Serves the phone page with no-cache headers, plus the optional plain-English helper:
   GET  /ask/health  -> {"ok": true, "model": ...} when the Mac Mini's offline model answers
   POST /ask {"text": "..."} -> {"commands": [...], "reply": "...", "ms": n}
+  POST /see {"image": "<JPEG base64>"} -> {"ahead", "clear", "suggest", "why", "ms"} (camera page, advisory only)
 The helper only suggests whitelisted commands (robo_llm.py); the phone runs them over Bluetooth."""
-import json, sys, urllib.request
+import base64, json, sys, urllib.request
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import robo_llm
 
-VERSION = "1.0.0"   # helper release (semantic versioning)
+VERSION = "1.1.0"   # helper release (semantic versioning)
 
 class NoCache(SimpleHTTPRequestHandler):
     def end_headers(self):
@@ -37,6 +38,8 @@ class NoCache(SimpleHTTPRequestHandler):
     def do_POST(self):
         if self.path == "/act":
             return self.do_act()
+        if self.path == "/see":
+            return self.do_see()
         if self.path != "/ask":
             return self.reply(404, {"error": "not found"})
         try:
@@ -61,6 +64,20 @@ class NoCache(SimpleHTTPRequestHandler):
                                          [str(h)[:60] for h in (d.get("history") or [])][:10]))
         except Exception:
             self.reply(200, {"action": "done", "why": "The offline model didn't answer, so the rover stops."})
+
+    def do_see(self):
+        """Camera page: one JPEG in, a description and a suggested move out. Nothing is sent to the rover."""
+        try:
+            n = int(self.headers.get("Content-Length", 0))
+            if n <= 0 or n > robo_llm.MAX_IMAGE_B64 + 200:
+                return self.reply(413, {"ahead": "Picture missing or too large.", "suggest": "none"})
+            img = str(json.loads(self.rfile.read(n)).get("image", ""))
+            img = img.split(",", 1)[1] if img.startswith("data:") else img
+            base64.b64decode(img[:64] + "=" * (-len(img[:64]) % 4), validate=True)   # quick sanity check
+            self.reply(200, robo_llm.see(img))
+        except Exception:
+            self.reply(200, {"ahead": "The offline model didn't answer.", "clear": False, "suggest": "none",
+                             "why": "", "ms": 0})
 
 port, directory = int(sys.argv[1]), sys.argv[2]
 ThreadingHTTPServer(("", port), partial(NoCache, directory=directory)).serve_forever()

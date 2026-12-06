@@ -170,3 +170,38 @@ def act(goal, scan, in_path=None, history=(), model=MODEL):
     if action == "fwd" and obs["in_path"] <= 25:   # belt and braces on top of the rover's 15 cm check
         action, why = "done", f"Blocked {obs['in_path']} cm ahead, stopping instead of driving."
     return {"action": action, "why": why, "obs": obs, "ms": int((time.time() - t) * 1000)}
+
+
+# ---------- See: describe one camera picture (advisory only, never drives) ----------
+SEE_PROMPT = """You are the forward camera of a small floor rover about 10 cm tall, indoors. Look at the picture
+and reply with JSON only:
+{"ahead": "<what is directly ahead, under 12 words>", "clear": true or false,
+ "suggest": "fwd" | "left" | "right" | "back" | "none", "why": "<short reason, under 12 words>"}
+"clear" means the floor straight ahead looks free for at least half a metre. Suggest "fwd" only when clear.
+If the picture is too dark, blurry or blocked, set clear false, suggest "none" and say so."""
+
+SEE_ACTIONS = {"fwd", "left", "right", "back", "none"}
+MAX_IMAGE_B64 = 1_500_000      # about 1.1 MB of JPEG; the page sends ~30-60 KB
+
+def see(image_b64, model=MODEL):
+    """image_b64: JPEG as base64 (no data: prefix). Returns what the model sees; suggestions are not executed."""
+    body = {"model": model, "stream": False, "format": "json", "think": False,
+            "options": {"temperature": 0}, "keep_alive": "30m",
+            "messages": [{"role": "system", "content": SEE_PROMPT},
+                         {"role": "user", "content": "Camera picture:", "images": [image_b64]}]}
+    t = time.time()
+    req = urllib.request.Request(OLLAMA, json.dumps(body).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        raw = json.load(r)["message"]["content"]
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        data = {}
+    suggest = str(data.get("suggest", "none")).strip().lower()
+    clear = data.get("clear") is True
+    if suggest not in SEE_ACTIONS:
+        suggest = "none"
+    if suggest == "fwd" and not clear:       # never suggest driving into something the model itself flagged
+        suggest = "none"
+    return {"ahead": str(data.get("ahead", "No answer"))[:120], "clear": clear, "suggest": suggest,
+            "why": str(data.get("why", ""))[:100], "ms": int((time.time() - t) * 1000)}
