@@ -1,7 +1,7 @@
 # ROVER1 systems engineering notes
 
 How the rover was scoped, designed, traded and verified. Written as a learning record: what was decided, why,
-and what the tests showed. Version 1.0, 2026-12-05.
+and what the tests showed. Applies to the release in `ROVER1-Changelog.md`; updated 2026-12-05.
 
 ## 1. Purpose and constraints
 
@@ -17,7 +17,7 @@ vision-language-action (VLA) command and control.
 ## 2. Requirements verification matrix (RVM)
 
 Methods: **I** inspection, **A** analysis, **D** demonstration, **T** test. Test IDs refer to section 5.
-Baseline: release 1.2.1 (firmware 1.2.1, page 1.2.0, helper 1.0.0).
+Baseline: firmware 1.2.1, page 1.2.2, helper 1.0.0.
 
 | ID | Requirement | Rationale | Method | Verification event | Success criteria | Result | Status |
 |---|---|---|---|---|---|---|---|
@@ -31,8 +31,8 @@ Baseline: release 1.2.1 (firmware 1.2.1, page 1.2.0, helper 1.0.0).
 | R8 | Distance and turn commands shall be calibrated against measurements | Plans in centimetres and degrees must mean something | T | T2, T5 | Distance within ±20%; 45° steps return near the start after 4 + 4 | 36 cm/s planning value (±20%); 4 left + 4 right within 9° | Verified |
 | R9 | Every refused or failed command shall be reported to the operator as such | Operator, page and model must not believe a refused step happened | T | T3 retest on firmware 1.0.1 | Refusal appears as `REFUSED`, not `step done` | Reported correctly on 1.0.1 (failed on 1.0.0, fixed) | Verified |
 | R10 | Each part shall report its version | Field issues must be traceable to a build | D | Page footer after connecting | Page, firmware and helper versions visible | "Page 1.0.x, Rover firmware 1.0.x, Helper 1.0.0" | Verified |
-| R12 | If the rover's code stops responding, the motors shall stop within 2 s without operator action | The link-loss stop runs in the same code and would freeze with it | I, T | Code inspection of the watchdog; reset test on firmware 1.2.0 | Motors off on the first timeout; chip restarts; upload still works afterwards | Watchdog reset, restart and re-upload verified; forced-freeze test not yet run | Partially verified |
 | R11 | All interfaces shall be documented so another person can rebuild and operate the system | Hand-over and review | I | Review of `docs/ROVER1-EICD.md` rev C, wiring, build environment | Every interface in the register defined with formats, ranges, timing and errors | Documents complete; owner review pending | Pending sign-off |
+| R12 | If the rover's code stops responding, the motors shall stop within 2 s without operator action | The link-loss stop runs in the same code and would freeze with it | I, T | Code inspection of the watchdog; reset test on firmware 1.2.0 | Motors off on the first timeout; chip restarts; upload still works afterwards | Watchdog reset, restart and re-upload verified; forced-freeze test not yet run | Partially verified |
 
 ## 3. Architecture
 
@@ -107,11 +107,43 @@ Tests run on the rover on 2026-12-05 (tiles and carpet, indoor).
 - Every firmware change gets a smoke test before and after upload; two defects above came from one change.
 - Ask "what happens if the processor hangs?" early. The first safety layers all ran in the same code; the hardware watchdog (1.2.0) closed that gap.
 
-## 8. Next
+## 8. Edge deployment
 
+**Today (home set-up):** only the safety layer runs on the vehicle. The model runs on a Mac mini and the page
+server on a Raspberry Pi, both reached over the home network (`docs/ROVER1-Build-Environment.md`). If the
+network fails, the rover stops safely, but it can no longer plan.
+
+**In the field** the planner, its memory and the safety checks must ride on the vehicle, because there is no
+home network and links can be slow, intermittent or absent.
+
+| Need | Home set-up | Edge set-up |
+|---|---|---|
+| Planner (language model) | 8B model on a desktop computer | 1–8B model on an on-board computer; smaller models plan less well |
+| Vision | None (ultrasonic only) | Camera plus an AI accelerator for object detection |
+| Memory | None between runs; logs on the phone | On-board solid-state storage; a local vector database for retrieval (RAG) of past runs and mission notes |
+| Safety checks | Pi guard + rover firmware | Guard on the on-board computer; firmware reflexes and watchdogs unchanged |
+| Link | Bluetooth to a nearby phone | Optional; the vehicle must finish or abort the task on its own |
+
+**Edge computer options** (public prices, US, December 2026):
+
+| Option | Price | Runs | Notes |
+|---|---|---|---|
+| Raspberry Pi 5 + AI HAT+ (Hailo-8, 26 TOPS) | Pi 5 4 GB $110 + HAT $110 | Camera object detection on the accelerator; small language models (1–3B) slowly on the Pi's processor | The Hailo-8 does not run language models |
+| Raspberry Pi 5 + AI HAT+ 2 (Hailo-10H, 8 GB) | Pi 5 4 GB $110 + HAT $130 | Vision, and language or vision-language models up to about 6B on the accelerator | Early reviews found the Pi's own processor often as fast for language models |
+| NVIDIA Jetson Orin Nano Super developer kit | $399 (launched at $249) | 3–8B language models and vision on one board | A common starting point for on-vehicle generative AI |
+
+Retrieval (RAG) is memory, not learning: the model looks up relevant past information before it answers, but
+does not change. Learning from experience means training on the saved telemetry logs, which is a separate,
+later step.
+
+**Concept of operations for ROVER1:** indoor, operator within Bluetooth range, a lost link ends the task, no
+mission data is kept. Vehicles that operate far away or under interference need different operating concepts,
+reliability measures and hardware classes than a hobby rover; those are outside this public release.
+
+**Next steps**
 1. On-board camera (vision) and on-device inference.
 2. Vision-language-action experiments inside the same guard and reflex layers.
-3. Formal interface document upgrades: document control, data dictionary, verification matrix.
+3. A run log store and retrieval, so plans can use what happened on earlier runs.
 
 ---
 Sorin Puscau, with Claude (Anthropic) as an AI pair engineer.

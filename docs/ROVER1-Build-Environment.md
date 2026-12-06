@@ -1,6 +1,6 @@
 # ROVER1 build environment
 
-The exact versions release 1.0.1 was built and tested with. Newer versions will probably work; these are the
+The exact versions the current release was built and tested with (part versions: `ROVER1-Changelog.md`). Newer versions will probably work; these are the
 known-good baseline if something does not.
 
 ## Rover firmware
@@ -13,7 +13,7 @@ known-good baseline if something does not.
 | IRremote library | 4.7.1 | Only for the old `sketches/ir_capture` test; not used by the rover firmware |
 | Board | ELEGOO UNO R3 (ATmega328P), FQBN `arduino:avr:uno` | Upload over USB with the Bluetooth module unplugged |
 
-Firmware size for 1.0.1: 41% of flash, 66% of RAM (static).
+Firmware size for 1.2.1: 45% of flash, 67% of RAM (static); 486 bytes free at the deepest point, measured on the rover.
 
 ## Laptop tools
 
@@ -36,11 +36,28 @@ Firmware size for 1.0.1: 41% of flash, 66% of RAM (static).
 
 | Item | Version | Notes |
 |---|---|---|
-| Ollama | 0.40.19 | On any local computer the Pi can reach |
+| Computer | Mac mini, Apple M4, 24 GB memory, macOS 26.6 | Reference set-up. Any computer on the home network with about 16 GB of memory works; the Pi only forwards requests to it |
+| Ollama | 0.40.19 | Runs on that computer; set `ROBO_OLLAMA_URL` on the Pi to point at it |
 | Model | `gemma4:latest` (8B parameters, Q4_K_M), digest `c6eb396dbd59` | `ollama pull gemma4`; set `ROBO_MODEL` to change |
 
 Model answers vary between versions; the guard (`pi/robo_llm.py`) checks every answer, so a different model
 changes plan quality, not safety.
+
+## Where each part runs (reference set-up)
+
+| Part | Runs on | Needs the network? |
+|---|---|---|
+| Rover firmware, safety reflexes, watchdogs | The rover's UNO board | No |
+| Phone page (operator console) | Phone, Chrome | Bluetooth to the rover; Wi-Fi only to load the page and for plain-English commands |
+| Page server and safety-checking helper | Raspberry Pi | Home network |
+| Offline model (Gemma, via Ollama) | Mac mini | Home network |
+
+No external storage is used. The Pi has a USB hard drive (Seagate) for other projects' backups; ROVER1 does
+not read or write it. Telemetry logs are saved on the phone as CSV files.
+
+This set-up depends on the home network and two always-on computers, so it does not work in the field as is.
+Moving the model, memory and checks onto the vehicle (edge deployment) is covered in
+`docs/ROVER1-Systems-Engineering-Notes.md`, section 8.
 
 ## Phone
 
