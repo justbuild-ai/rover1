@@ -1,4 +1,4 @@
-"""Generate the ROBO-1 reference schematic (KiCad 10) from the verified pin map.
+"""Generate the ROVER1 reference schematic (KiCad 10) from the verified pin map.
 Run on the Mac Mini: python3 make_robo_sch.py <out_dir>"""
 import sys, uuid, copy, json, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -183,16 +183,16 @@ module('Connector_Generic', 'Conn_01x03', 'J4', 'IR receiver (unused)', cx, 165.
        {'1': 'IR_OUT', '2': 'GND', '3': '+5V'}, None)
 text('1 OUT  2 GND  3 VCC. Servo noise corrupts it,\nso the firmware ignores IR.\nSoldered on the shield.', cx + 5.08, 167.64)
 
-text('ROBO-1 reference schematic: interconnect of the ELEGOO Smart Robot Car Kit 3.0 Plus as built.\n'
+text('ROVER1 reference schematic: interconnect of the ELEGOO Smart Robot Car Kit 3.0 Plus as built.\n'
      'Arduino pin assignments verified on the car 2026-12-04/05. Off-shield module internals are not drawn.\n'
      'Connector pin orders and the power path follow the ELEGOO Smart Car Shield V3.0 schematic (SmartCar-V3.01, 2018-01-31).', 30.48, 228.6, 1.5)
 
 # ------------------------------------------------------------------ write
 sch = [S('kicad_sch'), [S('version'), 20260101], [S('generator'), 'eeschema'], [S('generator_version'), '10.0'],
        [S('uuid'), ROOT], [S('paper'), 'A3'],
-       [S('title_block'), [S('title'), 'ROBO-1 robot car: reference schematic'], [S('date'), '2026-12-05'],
+       [S('title_block'), [S('title'), 'ROVER1 robot car: reference schematic'], [S('date'), '2026-12-05'],
         [S('rev'), 'A'], [S('comment'), 1, 'ELEGOO Smart Robot Car Kit 3.0 Plus, custom firmware robo_car'],
-        [S('comment'), 2, 'Generated from the verified pin map; see docs/RoboCar-EICD.md']],
+        [S('comment'), 2, 'Generated from the verified pin map; see docs/ROVER1-EICD.md']],
        [S('lib_symbols')] + list(lib_symbols.values())] + items + \
       [[S('sheet_instances'), [S('path'), '/', [S('page'), '1']]], [S('embedded_fonts'), S('no')]]
 os.makedirs(OUT, exist_ok=True)

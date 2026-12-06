@@ -9,7 +9,7 @@
     (date "2026-12-05")
     (rev "A")
     (comment 1 "ELEGOO Smart Robot Car Kit 3.0 Plus, custom firmware robo_car")
-    (comment 2 "Generated from the verified pin map; see docs/RoboCar-EICD.md")
+    (comment 2 "Generated from the verified pin map; see docs/ROVER1-EICD.md")
   )
   (lib_symbols
     (symbol "Device:Battery"

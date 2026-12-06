@@ -2,7 +2,7 @@
 
 A small rover used as a hands-on learning exercise in **LLM command and control**.
 
-It is a hobby kit robot car, and it looks like one. The point is not the hardware: it is a low-cost test bed for
+It is a hobby kit robot rover, and it looks like one. The point is not the hardware: it is a low-cost test bed for
 the questions that matter in space, defense and autonomy programs. How do you let a language model command a
 physical system without trusting it? What should stay deterministic on board? What happens when the link drops
 or is delayed? How do you document and verify interfaces so someone else can pick the system up?
@@ -38,12 +38,12 @@ what it can do. Details, requirements, trades and test results are in
 
 | Document | Purpose |
 |---|---|
-| [`RoboCar-Start-Here.md`](RoboCar-Start-Here.md) | Set it up, in order; folder map |
+| [`ROVER1-Start-Here.md`](ROVER1-Start-Here.md) | Set it up, in order; folder map |
 | [`docs/ROVER1-Systems-Engineering-Notes.md`](docs/ROVER1-Systems-Engineering-Notes.md) | Requirements, architecture, trades, verification, lessons learned |
-| [`docs/RoboCar-EICD.md`](docs/RoboCar-EICD.md) | Interface control document: electrical, protocol, timing |
-| [`docs/RoboCar-User-Guide.md`](docs/RoboCar-User-Guide.md) | Every control and command, in plain words |
-| [`docs/RoboCar-Wiring-Schematic.md`](docs/RoboCar-Wiring-Schematic.md) | Pins and wiring; KiCad reference schematic in `kicad/` |
-| [`RoboCar-Credits.md`](RoboCar-Credits.md) | Manufacturers, tools, trademarks |
+| [`docs/ROVER1-EICD.md`](docs/ROVER1-EICD.md) | Interface control document: electrical, protocol, timing |
+| [`docs/ROVER1-User-Guide.md`](docs/ROVER1-User-Guide.md) | Every control and command, in plain words |
+| [`docs/ROVER1-Wiring-Schematic.md`](docs/ROVER1-Wiring-Schematic.md) | Pins and wiring; KiCad reference schematic in `kicad/` |
+| [`ROVER1-Credits.md`](ROVER1-Credits.md) | Manufacturers, tools, trademarks |
 
 ## Where it is going
 

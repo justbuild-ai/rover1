@@ -1,11 +1,11 @@
-# ROBO-1 wiring schematic
+# ROVER1 wiring schematic
 
 Block-level schematic of the ELEGOO Smart Robot Car Kit 3.0 Plus as built and tested on 2026-12-04/05.
 The KiCad version is `kicad/robo-car-reference/` (PDF: `robo-car-reference.pdf`). Pin assignments come from the firmware and were confirmed
-on the real car (see "Verified" column). The power path and shield connector orders come from ELEGOO's published shield schematic.
+on the real rover (see "Verified" column). The power path and shield connector orders come from ELEGOO's published shield schematic.
 
-Companion documents: [RoboCar-EICD.md](RoboCar-EICD.md) (every interface in detail) and
-[RoboCar-User-Guide.md](RoboCar-User-Guide.md).
+Companion documents: [ROVER1-EICD.md](ROVER1-EICD.md) (every interface in detail) and
+[ROVER1-User-Guide.md](ROVER1-User-Guide.md).
 
 ## Block diagram
 
@@ -53,8 +53,8 @@ flowchart LR
 | D3 (PWM) | Servo signal | 50 Hz servo pulse, 90° = straight ahead | Out | Yes, sweep observed |
 | A5 | HC-SR04 TRIG | 10 µs trigger pulse | Out | Yes, distances read |
 | A4 | HC-SR04 ECHO | Echo pulse, 58 µs per cm | In | Yes |
-| D0 (RX) | BLE module TX | UART 9600 8N1, car receives | In | Yes, commands over BLE |
-| D1 (TX) | BLE module RX | UART 9600 8N1, car sends | Out | Yes |
+| D0 (RX) | BLE module TX | UART 9600 8N1, rover receives | In | Yes, commands over BLE |
+| D1 (TX) | BLE module RX | UART 9600 8N1, rover sends | Out | Yes |
 | D2 | Line tracker L | Digital, HIGH = no reflection | In | Read only, polarity not floor-tested |
 | D4 | Line tracker M | Digital | In | Read only |
 | D10 | Line tracker R | Digital | In | Read only |
@@ -63,7 +63,7 @@ flowchart LR
 | A0, A1, A2, A3 | Free (expansion headers) | Reserved: IR obstacle sensors, bumpers | – | Free |
 
 The **right side is wired in reverse** relative to the left, so "forward" uses opposite IN polarity on
-each side. Front and rear motors on each side share one L298N channel, so the car steers like a tank.
+each side. Front and rear motors on each side share one L298N channel, so the rover steers like a tank.
 
 ## Power (from ELEGOO's shield schematic, SmartCar-V3.01)
 

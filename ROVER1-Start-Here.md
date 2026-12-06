@@ -1,9 +1,9 @@
-# Robot car: start here
+# Robot rover: start here
 
-A small robot car (ELEGOO Smart Robot Car 3.0 Plus kit, Arduino UNO) turned into a learning platform for
+A small robot rover (ELEGOO Smart Robot Car 3.0 Plus kit, Arduino UNO) turned into a learning platform for
 **LLM command and control**: a phone page drives it over Bluetooth, an offline language model turns
 plain English into checked commands, and a simulated "Surface" view shows a garden scene built
-from the car's real sensor readings. The page version is called **ROVER1**. No cloud, no extra parts.
+from the rover's real sensor readings. The page version is called **ROVER1**. No cloud, no extra parts.
 
 ## How it fits together
 
@@ -23,7 +23,7 @@ Safety is layered, and the model is never trusted alone:
 
 ## Set it up, in order
 
-1. **Build the car** from the ELEGOO manual (not included here: download it from ELEGOO).
+1. **Build the rover** from the ELEGOO manual (not included here: download it from ELEGOO).
 2. **Flash the firmware:** install arduino-cli, then with the Bluetooth module unplugged:
    `arduino-cli compile --fqbn arduino:avr:uno sketches/robo_car` and
    `arduino-cli upload -p <port> --fqbn arduino:avr:uno sketches/robo_car`. Plug the module back in.
@@ -42,7 +42,7 @@ Safety is layered, and the model is never trusted alone:
 
 | Folder | What's in it |
 |---|---|
-| `sketches/robo_car/` | The car's firmware (current). Other sketches are earlier steps and hardware tests |
+| `sketches/robo_car/` | The rover's firmware (current). Other sketches are earlier steps and hardware tests |
 | `web/` | The phone page and its scenery images |
 | `pi/` | Page server, plain-English guard and the observe-decide-act loop |
 | `robo.py`, `robo` | Mac command-line driver over Bluetooth |
@@ -52,14 +52,14 @@ Safety is layered, and the model is never trusted alone:
 
 ## Read next
 
-- `docs/RoboCar-User-Guide.md`: every button and command, in plain words
-- `docs/RoboCar-EICD.md`: the exact command and status formats, settings and limits
-- `docs/RoboCar-Wiring-Schematic.md`: pins and wiring
+- `docs/ROVER1-User-Guide.md`: every button and command, in plain words
+- `docs/ROVER1-EICD.md`: the exact command and status formats, settings and limits
+- `docs/ROVER1-Wiring-Schematic.md`: pins and wiring
 
 ## Credits
 
-The car is ELEGOO's Smart Robot Car Kit V3.0 Plus, built around an Arduino UNO R3 design. Every manufacturer and
-tool is credited in `RoboCar-Credits.md`. This is an independent project, not affiliated with any of them.
+The rover is ELEGOO's Smart Robot Car Kit V3.0 Plus, built around an Arduino UNO R3 design. Every manufacturer and
+tool is credited in `ROVER1-Credits.md`. This is an independent project, not affiliated with any of them.
 License: MIT (`LICENSE`), copyright justbuild-ai.
 
 ## Known limits

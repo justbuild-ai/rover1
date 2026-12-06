@@ -26,7 +26,7 @@ vision-language-action (VLA) command and control.
 | R6 | The operator display shall show what the sensor sees, in near real time | Test T7 |
 | R7 | The display shall show estimated motion in every mode, and label it as an estimate | Test T8 |
 | R8 | Distance and turn commands shall be calibrated against measurements | Tests T2, T5 |
-| R9 | All interfaces shall be documented so another person can rebuild and operate the system | `docs/RoboCar-EICD.md` review |
+| R9 | All interfaces shall be documented so another person can rebuild and operate the system | `docs/ROVER1-EICD.md` review |
 
 ## 3. Architecture
 

@@ -1,25 +1,24 @@
-# ROBO-1 user guide
+# ROVER1 user guide
 
-How to charge, connect, drive, tune and update the robot car (ELEGOO Smart Robot Car Kit 3.0 Plus with
+How to charge, connect, drive, tune and update the robot rover (ELEGOO Smart Robot Car Kit 3.0 Plus with
 custom firmware and a phone control page). Technical details are in
-[RoboCar-EICD.md](RoboCar-EICD.md); wiring is in [RoboCar-Wiring-Schematic.md](RoboCar-Wiring-Schematic.md).
+[ROVER1-EICD.md](ROVER1-EICD.md); wiring is in [ROVER1-Wiring-Schematic.md](ROVER1-Wiring-Schematic.md).
 
 ## 1. What it does
 
 | Mode | What happens |
 |---|---|
-| **Explore** | Drives around on its own. The sensor sweeps left to right like a radar, the car slows and curves away from things, and turns around when blocked. |
+| **Explore** | Drives around on its own. The sensor sweeps left to right like a radar, the rover slows and curves away from things, and turns around when blocked. |
 | **Follow me** | Locks on to the nearest thing in front (your feet or hand) and keeps about 30 cm away: comes closer when you step back, backs off when you step in. |
 | **Steps** | One tap = one short move: forward/back about 0.6 s, or a turn of about 45°. |
 | **STOP** | Stops the wheels and centres the sensor. |
 
-When switched on, the car **waits** (it does not drive off by itself).
+When switched on, the rover **waits** (it does not drive off by itself).
 
 ## 2. Know its limits first
 
 - **Bluetooth range is about 10 m** from your phone, less through walls. Stay in the same or the next room.
-- **If the phone loses the link, the car keeps doing its last command** (for example, keeps exploring).
-  Walk closer or switch the battery off. An auto-stop on lost link is planned.
+- **If the phone loses the link, the rover stops by itself within 3 seconds** (link-loss watchdog).
 - **The sensor misses low, thin and soft things:** chair bases, chair and stool legs, plant stands,
   fabric. Expect occasional bumps; when it's stuck it backs out after about 2 seconds.
 - **One controller at a time:** the phone, the Mac or the Pi, never two at once.
@@ -30,7 +29,7 @@ When switched on, the car **waits** (it does not drive off by itself).
 ## 3. Charging and power
 
 1. Charge the battery pack through its **micro-USB port** (on the battery box). This port only charges.
-2. The pack switch turns the car on. **The motors only work with the pack switched on**; USB from a
+2. The pack switch turns the rover on. **The motors only work with the pack switched on**; USB from a
    computer powers the board and sensors but not the wheels.
 3. A full charge gives about 2 hours.
 
@@ -46,9 +45,9 @@ Only Chrome can use Bluetooth from a web page. DuckDuckGo, Samsung Internet and 
 
 ## 5. Driving it
 
-1. Switch the car on (Bluetooth module plugged in, its light blinking).
+1. Switch the rover on (Bluetooth module plugged in, its light blinking).
 2. Open **http://YOUR-PI-IP:8088** in Chrome.
-3. Tap **Connect to car**, pick **ELEGOO BT16**, tap **Pair**.
+3. Tap **Connect to rover**, pick **ELEGOO BT16**, tap **Pair**.
 4. The header shows **Linked over Bluetooth** and the mission clock starts.
 5. Tap **Explore** or **Follow me**. Tap **STOP** any time.
 
@@ -56,16 +55,16 @@ Only Chrome can use Bluetooth from a web page. DuckDuckGo, Samsung Internet and 
 
 | Element | Meaning |
 |---|---|
-| ROBO-1, mission clock | Time since you connected |
-| Link light | White = live data; amber with "No data for N s" = the car stopped answering |
+| ROVER1, mission clock | Time since you connected |
+| Link light | White = live data; amber with "No data for N s" = the rover stopped answering |
 | Radar scope | What the sensor sees: dots for left, ahead and right at their real distance |
 | Dot / number colour | White = clear, amber = under 1 m, red = inside the stop distance |
-| Dashed red ring | The car's stop distance |
+| Dashed red ring | The rover's stop distance |
 | Shaded outline + small dots | Last sensor sweep (**Look around** button, or every step of a Live loop): shaded = open space, dots = echoes. Fades after 10 s. Misses thin and soft things |
 | Sweep line | Moves wide in Explore, narrow in Follow, still when stopped |
 | Mode / Last event | Current mode and what it just did ("Path clear", "Obstacle, turning away") |
 | Step arrows (round pad) | One move per tap; the red disc in the middle is STOP |
-| Speed − / + | Changes top speed by 10, saved on the car |
+| Speed − / + | Changes top speed by 10, saved on the rover |
 
 ### Surface view (simulation)
 
@@ -73,7 +72,7 @@ The card at the top opens on **Surface**: a simulated garden seen from behind th
 Obstacles appear where the sensor got echoes (after **Look around**, each Live loop step, and while exploring),
 amber under 1 m, red inside the stop distance. The three labelled pins are the live left / ahead / right readings.
 Movement is estimated: from the commands sent in Manual (calibrated speed and turn), and from the wheel speeds the
-car reports in Explore and Follow. There are no wheel encoders, so it drifts from reality over time.
+rover reports in Explore and Follow. There are no wheel encoders, so it drifts from reality over time.
 The horizon, ground and sky are scenery. **Radar** switches to the flat view; the page remembers your choice.
 
 The garden is painted in code when the page loads (`web/garden_art.js`): sky, sun, hills, trees, fence, flower bed,
@@ -85,20 +84,20 @@ than one entry the page shows a picker under the header.
 
 ### Link-loss watchdog
 
-If the car hears nothing for 3 s (`watchdog` setting, 0 = off) while driving, exploring or following, it stops and
+If the rover hears nothing for 3 s (`watchdog` setting, 0 = off) while driving, exploring or following, it stops and
 reports "Link lost, stopped". The page, `robo` (interactive) and `tools/robo_seq.py` send a heartbeat every second.
 A one-shot `robo go` from the Mac therefore stops 3 s later, by design.
 
 ### Comms delay (optional, per version)
 
 A version in `web/missions.json` can set `"delayMs"` (for example 1300 for the Earth–Moon radio link). The page then
-shows a **Comms delay** switch: every command reaches the car that much later and every reading comes back that much
-later. STOP is delayed too, so give the car room. The car's own 15 cm forward check still acts instantly (it runs on
-the car). Off every time the page loads.
+shows a **Comms delay** switch: every command reaches the rover that much later and every reading comes back that much
+later. STOP is delayed too, so give the rover room. The rover's own 15 cm forward check still acts instantly (it runs on
+the rover). Off every time the page loads.
 
 ### Plain-English commands (optional)
 
-The box at the bottom ("Tell the car what to do") sends your sentence to the offline model (Ollama on your own computer).
+The box at the bottom ("Tell the rover what to do") sends your sentence to the offline model (Ollama on your own computer).
 Nothing goes to the internet. It answers in about 2 seconds with a plan, shown as tags:
 
 1. Type, for example, "explore for 20 seconds, then stop", "turn around", "follow me from further away".
@@ -106,17 +105,17 @@ Nothing goes to the internet. It answers in about 2 seconds with a plan, shown a
 3. **STOP** or any other button cancels the plan straight away.
 
 - **Run plans right away** skips the Run tap. It stays off unless you switch it on.
-- The model can only use the car's own commands, plus waits. Anything else is rejected and nothing runs.
-- It needs the Mac Mini awake and online. If it isn't, the box is greyed out and the buttons still work.
+- The model can only use the rover's own commands, plus waits. Anything else is rejected and nothing runs.
+- It needs the computer running the offline model awake and online. If it isn't, the box is greyed out and the buttons still work.
 - Turns are estimates: one turn step is about 45°, depending on the floor.
 
 **Live loop** (the switch above the box): type a goal instead, for example "explore without hitting anything".
-The car repeats three things, up to 20 times: looks around (sensor sweep), lets the model pick one move,
+The rover repeats three things, up to 20 times: looks around (sensor sweep), lets the model pick one move,
 does that move. Each decision appears as a numbered line with the model's reason. STOP or Cancel ends it.
 
 ## 6. Tuning
 
-Settings are saved on the car and survive power-off. Change them from the Mac (section 8) or ask Claude
+Settings are saved on the rover and survive power-off. Change them from the Mac (section 8) or ask Claude
 in plain words ("it turns too late", "slow it down"). Most useful settings:
 
 | Setting | Default | Raise it when… |
@@ -146,8 +145,8 @@ in plain words ("it turns too late", "slow it down"). Most useful settings:
 
 ## 8. Mac control (`robo`)
 
-You can drive and tune the car from the Mac's Terminal app with the `robo` command. It talks to the
-car over Bluetooth, the same way the phone page does. Everything below can be copied and pasted.
+You can drive and tune the rover from the Mac's Terminal app with the `robo` command. It talks to the
+rover over Bluetooth, the same way the phone page does. Everything below can be copied and pasted.
 
 To open Terminal: press **Cmd + Space**, type `Terminal`, press **Return**.
 
@@ -199,11 +198,11 @@ rm -rf .venv
 ### Before you connect
 
 1. **Switch the battery pack on.** The Bluetooth module's light should blink.
-2. **Check the Bluetooth module is plugged in** on the car (it comes off for firmware uploads).
-3. **Disconnect the phone.** The car accepts only **one Bluetooth connection at a time**. While the phone
-   page is connected, the Mac can't see the car at all. Close the car page's Chrome tab on the phone,
+2. **Check the Bluetooth module is plugged in** on the rover (it comes off for firmware uploads).
+3. **Disconnect the phone.** The rover accepts only **one Bluetooth connection at a time**. While the phone
+   page is connected, the Mac can't see the rover at all. Close the rover page's Chrome tab on the phone,
    or turn the phone's Bluetooth off.
-4. Stay within about 10 m of the car.
+4. Stay within about 10 m of the rover.
 
 ### The first time you connect
 
@@ -213,7 +212,7 @@ Run:
 robo status
 ```
 
-The first time, `robo` searches for the car (about 6 seconds) and remembers it:
+The first time, `robo` searches for the rover (about 6 seconds) and remembers it:
 
 ```
 Looking for the car (make sure its battery is on)...
@@ -221,13 +220,13 @@ Found: ELEGOO BT16  [XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX]
 PAUSED left=300 ahead=300 right=300 floor=000 speed=130 last: starting
 ```
 
-The car's address is saved in `~/Projects/Robotics/.robo_device`. Next time `robo` goes straight to it,
-so you only see the reply. If the saved car isn't around, `robo` prints
+The rover's address is saved in `~/Projects/Robotics/.robo_device`. Next time `robo` goes straight to it,
+so you only see the reply. If the saved rover isn't around, `robo` prints
 `Saved car not found nearby, scanning again...` and searches again by itself.
 
 Each `robo <command>` connects, sends the command, prints the replies for about 1.5 seconds
-(3 seconds for `show`), then disconnects. **The car keeps doing its last command after `robo`
-disconnects.** If it's exploring, it keeps exploring until you send `robo pause` or switch it off.
+(3 seconds for `show`), then disconnects. Because of the link-loss watchdog, **a one-shot command that starts motion (`robo go`) stops about 3 seconds after
+`robo` disconnects.** Use the phone page or interactive `robo` for longer runs.
 
 ### Everyday commands
 
@@ -239,7 +238,7 @@ Driving modes:
 | `robo follow` | Follow me (keeps about 30 cm away) | `MODE FOLLOW` |
 | `robo pause` | **Stop the wheels**, centre the sensor | `MODE PAUSED` |
 
-One step at a time (the car stops after each step):
+One step at a time (the rover stops after each step):
 
 | Type | What it does | Reply |
 |---|---|---|
@@ -258,13 +257,13 @@ Speed:
 | `robo faster` | Top speed +10 (saved) | `OK speed = 140` |
 | `robo slower` | Top speed −10 (saved) | `OK speed = 120` |
 
-Seeing what the car sees:
+Seeing what the rover sees:
 
 | Type | What it does |
 |---|---|
 | `robo status` | One status line (see below) |
 | `robo watch` | Turns live status lines on (2 a second). Send `watch` again to turn them off. Best used in interactive mode (next part). |
-| `robo help` | The car lists its commands on one line |
+| `robo help` | The rover lists its commands on one line |
 
 The status line looks like this:
 
@@ -276,14 +275,14 @@ EXPLORE left=85 ahead=140 right=42 floor=000 speed=130 last: cruising
 |---|---|
 | `EXPLORE` | Mode: `EXPLORE`, `FOLLOW`, `MANUAL` (steps) or `PAUSED` |
 | `left=85 ahead=140 right=42` | Distance in cm to the nearest thing on each side. `300` means nothing in range. |
-| `floor=000` | Raw readings of the three floor sensors under the car (left, middle, right) |
+| `floor=000` | Raw readings of the three floor sensors under the rover (left, middle, right) |
 | `speed=130` | Top speed setting |
 | `last: cruising` | What it last did: `cruising`, `following`, `looking for you`, `step done`, `paused by command`, `Blocked`, `Stuck`, and so on |
 
 While paused the sensor doesn't sweep, so all three distances show `300`. Use `go` (or `follow`)
 to see real distances.
 
-The car also sends lines on its own: `MODE ...` when the mode changes, and `Blocked` or `Stuck` when
+The rover also sends lines on its own: `MODE ...` when the mode changes, and `Blocked` or `Stuck` when
 it starts backing away from something.
 
 ### Changing settings
@@ -292,15 +291,15 @@ it starts backing away from something.
 |---|---|---|
 | `robo show` | List every setting, with a short explanation | one line per setting, for example `  stop           32   cm: stop, back up and turn when this close ahead` |
 | `robo stop` | Read one setting (here: the stop distance) | `stop = 32` |
-| `robo stop 35` | Change a setting and save it on the car | `OK stop = 35` |
+| `robo stop 35` | Change a setting and save it on the rover | `OK stop = 35` |
 | `robo defaults` | Put every setting back to the factory values | `OK settings back to defaults` |
 
-Settings survive switching the car off. If you ask for a value outside the allowed range, the car
+Settings survive switching the rover off. If you ask for a value outside the allowed range, the rover
 uses the nearest allowed value and the reply shows what it actually saved. The most useful settings are
 in section 6; the full list with ranges is in the EICD, section 5.3.
 
-> **Warning: `robo stop 35` does not stop the car.** `stop` is a setting: the **distance** (in cm) at
-> which the car stops and turns away from an obstacle. To stop the car, type **`robo pause`**.
+> **Warning: `robo stop 35` does not stop the rover.** `stop` is a setting: the **distance** (in cm) at
+> which the rover stops and turns away from an obstacle. To stop the rover, type **`robo pause`**.
 
 ### Several commands at once
 
@@ -310,7 +309,7 @@ Separate commands with `;` and **put the whole thing in quotes**:
 robo "speed 120; stop 30"
 ```
 
-Without the quotes, Terminal treats `;` itself and the second command never reaches the car.
+Without the quotes, Terminal treats `;` itself and the second command never reaches the rover.
 
 ### Interactive mode
 
@@ -342,8 +341,8 @@ waiting for `robo` to reconnect each time. It's the best way to use `watch`.
 
 Tips:
 
-- Before you quit, type `watch` again to turn live lines off, and `pause` if you want the car to
-  stop. It keeps doing its last command after you leave.
+- Before you quit, type `watch off` to turn live lines off. If the rover is moving when you leave, it stops
+  by itself about 3 seconds later (link-loss watchdog).
 - The banner says Ctrl+C to quit. Ctrl+C works, but `robo` only finishes closing after you press
   **Return** once more. Typing `quit` is simpler.
 - Don't press Ctrl+D: it ends `robo` with an error message instead of closing cleanly.
@@ -366,14 +365,14 @@ Use this if Bluetooth won't work. The same commands work over the USB cable.
    ```
    ~/.local/bin/arduino-cli monitor -p /dev/cu.usbmodem00001 -c baudrate=9600
    ```
-   Opening the port restarts the board, so after a second the car prints
+   Opening the port restarts the board, so after a second the rover prints
    `Robo car ready. Commands: go, follow, pause, fwd/back/left/right, status.` It starts paused.
 6. Type a command (without `robo`) and press **Return**, for example `status` or `show`. The replies
    are the same as over Bluetooth, but `show` prints plain `name=value` lines without explanations.
 7. To quit, press **Ctrl+C**.
 
 The USB cable only powers the board and sensors. **The wheels need the battery pack switched on.**
-If you switch it on while on the cable, lift the car or hold it first: a `go` or `fwd` will drive it
+If you switch it on while on the cable, lift the rover or hold it first: a `go` or `fwd` will drive it
 off the desk.
 
 When you're done: battery off, unplug USB, plug the Bluetooth module back in, battery on.
@@ -384,11 +383,11 @@ When you're done: battery off, unplug USB, plug the Bluetooth module back in, ba
 |---|---|
 | `Bluetooth device is turned off` | Turn the Mac's Bluetooth on (Control Centre → Bluetooth). If it's already on, Terminal is probably waiting for permission: check System Settings → Privacy & Security → Bluetooth, switch **Terminal** on, and run the command again. |
 | `BLE is not authorized - check macOS privacy settings` | Terminal was refused Bluetooth. System Settings → Privacy & Security → Bluetooth → switch **Terminal** on. Quit and reopen Terminal. |
-| `Couldn't find the car. Run 'robo scan' to see what's nearby.` | Battery on? Bluetooth module plugged in and blinking? Phone disconnected (close the Chrome tab or turn the phone's Bluetooth off)? Then run `robo scan`: it lists nearby Bluetooth devices, strongest first. The car shows as `ELEGOO BT16`. If it's not in the list, the car isn't advertising: switch the battery off and on. |
-| An error ending in `TimeoutError` | The car was found but didn't accept the connection. Usually the phone grabbed it first, or the car is at the edge of range. Disconnect the phone, move closer, try again. |
+| `Couldn't find the car. Run 'robo scan' to see what's nearby.` | Battery on? Bluetooth module plugged in and blinking? Phone disconnected (close the Chrome tab or turn the phone's Bluetooth off)? Then run `robo scan`: it lists nearby Bluetooth devices, strongest first. The rover shows as `ELEGOO BT16`. If it's not in the list, the rover isn't advertising: switch the battery off and on. |
+| An error ending in `TimeoutError` | The rover was found but didn't accept the connection. Usually the phone grabbed it first, or the rover is at the edge of range. Disconnect the phone, move closer, try again. |
 | `robo` connects to the wrong thing, or keeps saying `Saved car not found nearby` | The saved address is stale or belongs to another device. Delete it and let `robo` search again: `rm ~/Projects/Robotics/.robo_device` then `robo status`. |
-| `Connected, but couldn't find the car's serial channel.` | `robo` connected to something that isn't the car. Delete `.robo_device` as above and try again. |
-| Command runs but **nothing is printed** | The car didn't answer within 1.5 s. Try `robo status` again. If it stays silent, check that the car is running the robo_car firmware (section 9) and that the saved address is the car (delete `.robo_device`). |
+| `Connected, but couldn't find the car's serial channel.` | `robo` connected to something that isn't the rover. Delete `.robo_device` as above and try again. |
+| Command runs but **nothing is printed** | The rover didn't answer within 1.5 s. Try `robo status` again. If it stays silent, check that the rover is running the robo_car firmware (section 9) and that the saved address is the rover (delete `.robo_device`). |
 | `? unknown: <word>  (type help)` | Typo or unknown command. Run `robo help` for the list. |
 | Live status lines keep appearing | `watch` is still on. Send `robo watch` (or `watch` in interactive mode) to turn it off. |
 | Ctrl+C in interactive mode seems stuck | Press **Return** once. |
