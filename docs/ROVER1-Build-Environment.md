@@ -45,6 +45,16 @@ Firmware size for 1.2.1: 45% of flash, 67% of RAM (static); 486 bytes free at th
 Model answers vary between versions; the guard (`pi/robo_llm.py`) checks every answer, so a different model
 changes plan quality, not safety.
 
+## Camera (optional)
+
+| Item | Version | Notes |
+|---|---|---|
+| Camera phone | LG Nexus 5, Android 6.0.1 (factory image M4B30Z), Chrome 44 | Any Android phone with Chrome works. Opens `http://<pi-ip>:8088/eye.html`; Chrome 44 allows the camera over plain HTTP |
+| Object detector | Ultralytics 8.4 (YOLO26 medium, `yolo26m.pt`), Python 3.12 virtual environment, PyTorch with Apple MPS | Runs on the model computer as a small HTTP service on port 8091 (API in the EICD, section 10.3). Not in this repository: Ultralytics is AGPL-3.0. Started by hand; it does not restart by itself (ISS-O10) |
+
+Set `ROBO_YOLO_URL` in `pi/robocar.env` to the detector's address. Without it the camera page still works, with the
+model alone.
+
 ## Where each part runs (reference set-up)
 
 | Part | Runs on | Needs the network? |
@@ -53,6 +63,8 @@ changes plan quality, not safety.
 | Phone page (operator console) | Phone, Chrome | Bluetooth to the rover; Wi-Fi only to load the page and for plain-English commands |
 | Page server and safety-checking helper | Raspberry Pi 5 (16 GB) | Home network |
 | Offline model (Gemma, via Ollama) | Mac mini | Home network |
+| Camera page (optional) | Old Android phone riding on the rover | Wi-Fi to the Pi |
+| Object detector (optional) | Mac mini | Home network |
 
 No external storage is used. The Pi has an 8 TB USB hard drive (Seagate) for other projects' backups; ROVER1
 does not read or write it. Telemetry logs are saved on the phone as CSV files.

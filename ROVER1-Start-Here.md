@@ -15,6 +15,7 @@ from the rover's real sensor readings. The page version is called **ROVER1**. No
 | Phone page (operator console) | `web/index.html`, `web/garden_art.js` |
 | Page server and guard on the Pi | `pi/serve_nocache.py`, `pi/robo_llm.py` |
 | Offline model | Ollama on the Mac mini (any computer with about 16 GB works) |
+| Camera page (optional) | `web/eye.html` on an old Android phone riding on the rover |
 
 The model is never trusted alone: the guard and the rover's own reflexes bound everything it proposes
 (details: `docs/ROVER1-Systems-Engineering-Notes.md`, section 3).
@@ -37,13 +38,16 @@ Quick checklist; each step is explained in the user guide (sections 3 to 5 and 9
 6. **Scenery:** the garden in the Surface view is painted in code (`web/garden_art.js`), so there are no images to make.
    To use photos instead, add a version to `web/missions.json` with its own image folder and process the images with
    `swift tools/scenery_assets.swift <folder> <folder>/out`.
+7. **Camera (optional):** fix an old Android phone to the rover and open `http://<pi-ip>:8088/eye.html` in Chrome.
+   For object boxes, veto and finding, run an object detector on the model computer and set `ROBO_YOLO_URL`
+   (build environment document, "Camera").
 
 ## Folder map
 
 | Folder | What's in it |
 |---|---|
 | `sketches/robo_car/` | The rover's firmware (current). Other sketches are earlier steps and hardware tests |
-| `web/` | The phone page and its scenery images |
+| `web/` | The phone page, the camera page (`eye.html`) and scenery images |
 | `pi/` | Page server, plain-English guard and the observe-decide-act loop |
 | `robo.py`, `robo` | Mac command-line driver over Bluetooth |
 | `tools/` | Timed test sequences (`robo_seq.py`), the scenery image processor, the block diagram generator |

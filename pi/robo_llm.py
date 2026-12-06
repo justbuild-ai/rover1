@@ -234,6 +234,11 @@ SEE_ACTIONS = {"fwd", "left", "right", "back", "none"}
 # Optional object detector (YOLO service on a computer on the home network). Unset = Gemma only.
 YOLO_URL = os.environ.get("ROBO_YOLO_URL", "")   # e.g. http://<mac-mini>:8091/detect
 
+# Labels dropped before display, veto and find: outdoor vehicles cannot be indoors, and the camera sees the
+# rover's own chassis (black frame, wheels, wires) at the bottom of every picture, which the detector calls
+# "motorcycle" or "train" (ISS-019).
+IGNORE_LABELS = {"motorcycle", "train", "bus", "car", "truck", "airplane", "boat", "bicycle"}
+
 def detect(image_b64):
     """Labeled boxes from the YOLO service: [{label, conf, box: [x1, y1, x2, y2] as 0-1 of the picture}]."""
     if not YOLO_URL:
@@ -243,7 +248,7 @@ def detect(image_b64):
                                      {"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=3) as r:
             d = json.load(r)
-        return list(d.get("objects") or [])[:20], d.get("ms")
+        return [o for o in (d.get("objects") or []) if o.get("label") not in IGNORE_LABELS][:20], d.get("ms")
     except Exception:
         return [], None
 

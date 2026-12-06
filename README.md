@@ -21,6 +21,9 @@ or is delayed? How do you document and verify interfaces so someone else can pic
 - **Plain-English commands through an offline model** (Ollama, Gemma, on a local computer). The model only
   proposes; a guard whitelists and clamps every command, and the rover's own firmware still refuses unsafe moves.
 - **Observe-decide-act loop:** the model chooses one step at a time from a fresh sensor sweep.
+- **Optional camera:** an old Android phone riding on the rover sends pictures to an object detector and the
+  model. The camera can stop a planned forward step (veto) and, in Goal mode, lead the rover to a named object
+  ("find a person"). It never drives the rover. Live view with labelled boxes on the control page.
 - **Simulated "Surface" view:** a garden scene rendered from real telemetry (sensor echoes become obstacles;
   movement is dead-reckoned from wheel commands), plus a radar view.
 - **Optional communications delay** to rehearse operating with a long round trip (as on a lunar link), which is
@@ -52,13 +55,14 @@ what it can do. Details, requirements, trades and test results are in
 
 ## Where it is going
 
-Next steps, all at no extra cost where possible: an on-board camera for **vision** and **on-device inference**,
-then vision-language-action experiments (the model sees, decides and acts, still inside the same safety layers).
+Next steps, all at no extra cost where possible: proving the camera's find and veto on real runs, depth estimation
+from the camera for thin obstacles, voice commands, **on-device inference**, then vision-language-action
+experiments (the model sees, decides and acts, still inside the same safety layers).
 
 ## Honest limits
 
 A learning prototype, not a product: open-loop motors (distances about ±20%), an ultrasonic sensor that misses
-thin and low objects, and about 10 m of Bluetooth range. Full list: user guide, section 2; engineering risks and
+thin and low objects, an object detector that is unreliable from floor height, and about 10 m of Bluetooth range. Full list: user guide, section 2; engineering risks and
 mitigations: systems engineering notes, section 6.
 
 ---

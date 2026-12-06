@@ -2,7 +2,7 @@
 
 Every defect, gap and open item found while building and testing ROVER1: what was seen, why it happened, what
 fixed it, and how the fix was checked. Newest first within each table. Versions refer to `ROVER1-Changelog.md`;
-tests (T1 to T8) and requirements (R1 to R12) refer to `docs/ROVER1-Systems-Engineering-Notes.md`.
+tests (T1 to T10) and requirements (R1 to R14) refer to `docs/ROVER1-Systems-Engineering-Notes.md`.
 
 **Severity:** High = could cause unsafe motion or a wrong report of what the rover did. Medium = wrong data or a
 broken feature. Low = cosmetic or documentation.
@@ -11,6 +11,10 @@ broken feature. Low = cosmetic or documentation.
 
 | ID | Date | Severity | Found by | What was seen | Root cause | Fix (version) | Verified by |
 |---|---|---|---|---|---|---|---|
+| ISS-019 | 2026-12-06 | Medium | Log review while documenting | Detector named "motorcycle" (37) and "train" (15) in pictures with neither | The camera sees the rover's own black chassis, wheels and wires at the bottom of every picture | Outdoor vehicle labels ignored before display, veto and finding (helper 1.5.0) | Code check; labels absent from the next answers |
+| ISS-018 | 2026-12-06 | Medium | Owner, first real run ("find the chair") | The rover explored and stopped at a wall; it never headed for the chair | Neither mode could use the camera: Plan turned the words into Explore, and Goal's planner received sensor distances only | Goal mode gets the camera's objects; "found" decided by the helper (page and helper 1.5.0) | Offline checks of target words and the found rule; rover run pending (ISS-O8) |
+| ISS-017 | 2026-12-06 | Medium | Owner, on the camera phone ("What suitcase?") | Floor-level pictures labelled suitcase, cup, potted plant, refrigerator that were not there | The detector is trained on eye-level photos; at a 25% cut-off it guesses at odd angles | Detector cut-off 45%; only detections at 60% or more can veto (helper 1.4.0) | 315 later pictures: cup 0, potted plant 1, suitcase 1 (systems engineering notes, section 5) |
+| ISS-016 | 2026-12-06 | High | Owner ("chrome crashed") | Chrome on the camera phone closed as soon as the camera page asked for the camera | Chrome 44 aborts when the request includes a required picture size | Request the camera with no size limits; the page scales the picture itself (camera page 0.1.0) | Camera page runs for hundreds of pictures without a crash |
 | ISS-015 | 2026-12-05 | Medium | Owner, on the phone | Chip temperature in Telemetry read about −105 °C (first report right, every later one wrong) | Firmware switched the ADC reference between temperature and supply readings and waited only 3 ms; the AREF capacitor had not settled | Wait 20 ms after switching, discard 4 readings, average 8 (firmware 1.2.1) | Reproduced on 1.2.0 over USB with the status stream on; on 1.2.1, six reports in a row read 28–29 °C and 5.19–5.21 V |
 | ISS-014 | 2026-12-05 | High | Design review (owner question: "is there a reset if memory fills?") | A firmware freeze would have left the motors running: every safety check ran inside the same code | Hardware watchdog not enabled | Hardware watchdog: interrupt stops the motors after 1 s, chip resets 1 s later; `reset` command; reset cause reported (firmware 1.2.0) | Reset returns as 1.2.0 with settings kept, no reset loop; upload still works afterwards; a 2.3 s scan does not trip it. Forced-freeze test still open (ISS-O1) |
 | ISS-013 | 2026-12-05 | Medium | Owner review of screenshots | Readings on the page had no unit; viewers could not tell cm from inches | Unit only implied | "cm" shown after each reading (page 1.0.2) | Screenshots re-rendered and checked |
@@ -37,6 +41,9 @@ broken feature. Low = cosmetic or documentation.
 | ISS-O4 | Low | Line tracker polarity (what 1 and 0 mean on each floor type) not characterised | The edge guard depends on it; it is switched off by default | Measure on tile, carpet and a table edge |
 | ISS-O5 | Low | Bluetooth range not measured (about 10 m assumed) | The operator must stay in range; the watchdog covers a lost link | Walk-away test, recording where the link drops |
 | ISS-O6 | Low | Bluetooth module has no pairing; anyone nearby can connect when the operator is not connected | See `docs/ROVER1-Security-Notes.md` | Accepted for a home prototype; a module with pairing or an on-board computer would fix it |
+| ISS-O8 | Medium | "Find an object" not yet run on the rover (R14, T10) | Only offline checks so far; floor-level detection is weak for furniture | Run "find a person" with the owner 2 m away, then "find the dog" |
+| ISS-O9 | Medium | Camera veto not yet seen stopping a real Plan run (R13) | Verified on the helper and in one Goal step only | Plan run toward a chair with the camera page on every 2 s; check the log |
+| ISS-O10 | Low | The object detector service does not restart by itself after the model computer restarts | Without it the camera falls back to the model alone; veto and finding get weaker | Accepted for now; a login item or launch agent on the model computer would fix it |
 | ISS-O7 | Low | After a USB upload or power-on, the reset cause reads "power-on or reset button" | The board's boot code clears the chip's reset flags first; reset-command and watchdog resets are still named correctly | Accepted; documented in the EICD |
 
 ## How issues are handled

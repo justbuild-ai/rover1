@@ -42,6 +42,14 @@
 <text x="494" y="445" font-size="15" font-weight="700" fill="#1b1f24" text-anchor="start">Line tracker</text>
 <text x="494" y="467" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">3 downward</text>
 <text x="494" y="486" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">IR sensors</text>
+<rect x="290" y="525" width="310" height="105" rx="9" fill="#fff" stroke="#1b1f24" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="304" y="550" font-size="15" font-weight="700" fill="#1b1f24" text-anchor="start">Camera phone (optional)</text>
+<text x="304" y="572" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Old Android phone, camera page</text>
+<text x="304" y="591" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Own battery, no wiring to the rover</text>
+<text x="304" y="610" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Sees and advises, never drives</text>
+<path d="M600,585 L680,585" fill="none" stroke="#1b1f24" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+<rect x="626.56" y="558" width="36.88" height="19" rx="4" fill="#fff"/>
+<text x="645" y="572" font-size="12" font-weight="600" fill="#1b1f24" text-anchor="middle">IF-C</text>
 <path d="M155,197 L155,245" fill="none" stroke="#b7bcc4" stroke-width="6"/>
 <path d="M250,276 L290,276" fill="none" stroke="#b7bcc4" stroke-width="6"/>
 <path d="M120,307 L120,420" fill="none" stroke="#b7bcc4" stroke-width="6"/>
@@ -67,7 +75,7 @@
 <rect x="680" y="135" width="260" height="180" rx="9" fill="#fff" stroke="#1b1f24" stroke-width="1.4"/>
 <text x="694" y="160" font-size="15" font-weight="700" fill="#1b1f24" text-anchor="start">Android phone, Chrome</text>
 <text x="694" y="182" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Operator console (web page)</text>
-<text x="694" y="201" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Surface and Radar views</text>
+<text x="694" y="201" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Sim, Cam and Radar views</text>
 <text x="694" y="220" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Telemetry, data log</text>
 <text x="694" y="239" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Plan (open loop), Goal (closed loop)</text>
 <text x="694" y="258" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">STOP always available</text>
@@ -83,12 +91,13 @@
 <text x="694" y="477" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Serves the page</text>
 <text x="694" y="496" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Guard: command whitelist,</text>
 <text x="694" y="515" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">value clamps, forward</text>
-<text x="694" y="534" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">block under 25 cm</text>
+<text x="694" y="534" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">block under 25 cm,</text>
+<text x="694" y="553" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">camera veto (stop only)</text>
 <rect x="970" y="430" width="260" height="170" rx="9" fill="#fff" stroke="#1b1f24" stroke-width="1.6" stroke-dasharray="7 5"/>
 <text x="984" y="455" font-size="15" font-weight="700" fill="#1b1f24" text-anchor="start">Mac mini (M4, 24 GB)</text>
-<text x="984" y="477" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Ollama, Gemma 8B</text>
-<text x="984" y="496" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Planner: proposes plans</text>
-<text x="984" y="515" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">or one next step</text>
+<text x="984" y="477" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Ollama, Gemma 8B: plans,</text>
+<text x="984" y="496" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">next step, picture reading</text>
+<text x="984" y="515" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Object detector (YOLO)</text>
 <text x="984" y="534" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Advisory only, untrusted</text>
 <path d="M922,315 L922,430" fill="none" stroke="#1b1f24" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#ah)" marker-start="url(#ahs)"/>
 <rect x="768.88" y="346" width="151.12" height="19" rx="4" fill="#fff"/>
@@ -96,6 +105,9 @@
 <path d="M940,515 L970,515" fill="none" stroke="#1b1f24" stroke-width="1.6" marker-end="url(#ah)" marker-start="url(#ahs)"/>
 <rect x="936.56" y="486" width="36.88" height="19" rx="4" fill="#fff"/>
 <text x="955" y="500" font-size="12" font-weight="600" fill="#1b1f24" text-anchor="middle">IF-M</text>
+<rect x="936.56" y="531" width="36.88" height="19" rx="4" fill="#fff"/>
+<text x="955" y="545" font-size="12" font-weight="600" fill="#1b1f24" text-anchor="middle">IF-V</text>
+<path d="M940,560 L970,560" fill="none" stroke="#1b1f24" stroke-width="1.6" marker-end="url(#ah)" marker-start="url(#ahs)"/>
 <text x="985" y="123" font-size="14" font-weight="700" fill="#5b636e" text-anchor="start">Legend</text>
 <rect x="985" y="135" width="36" height="22" rx="5" fill="#fff" stroke="#1b1f24" stroke-width="3.2"/>
 <text x="1033" y="151" font-size="13" font-weight="400" fill="#1b1f24" text-anchor="start">Deterministic safety</text>

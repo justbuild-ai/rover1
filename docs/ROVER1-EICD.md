@@ -5,10 +5,10 @@
 | Field | Value |
 |---|---|
 | Document | ROVER1-ICD-001 |
-| Revision | E |
-| Date | 2026-12-05 |
-| Status | Released for v1.2.0, pending owner sign-off |
-| Applies to | Rover firmware 1.2.1 (settings layout `0x5F`), phone page 1.2.2, helper 1.0.0 |
+| Revision | F |
+| Date | 2026-12-06 |
+| Status | Released for v1.5.0, pending owner sign-off |
+| Applies to | Rover firmware 1.2.1 (settings layout `0x5F`), phone page 1.5.0, helper 1.5.0, camera page 0.5.0 |
 | Prepared by | S. Puscau, with Claude (AI-assisted) |
 | Approved by | Pending |
 
@@ -21,6 +21,7 @@
 | C | 2026-12-05 | Firmware 1.0.1: forward refusal checked before a step starts, ends the step and replies `REFUSED forward: too close` / `REFUSED forward: edge`; the event is no longer overwritten by `step done` |
 | D | 2026-12-05 | Firmware 1.2.0: hardware watchdog, `reset` and `diag` commands, `RESET` and `DIAG` lines |
 | E | 2026-12-05 | One source per fact: verification evidence by test ID, open items in the issues log, measurements moved to the systems engineering notes (appendix A now lists planning constants only) |
+| F | 2026-12-06 | Optional camera: camera page (IF-C), object detector API (IF-V), new helper requests, camera veto and object finding rules (10.4). Corrected `/act`: a blocked forward step becomes `done`, not a turn |
 
 ## 1. Scope
 
@@ -38,7 +39,7 @@ verifying the system.
 | AD1 | ELEGOO Smart Robot Car Kit V3.0 Plus manual and shield documentation (from ELEGOO) | Wiring and module data |
 | AD2 | `docs/ROVER1-Wiring-Schematic.md`, `kicad/robo-car-reference/` | Pin map and interconnect schematic |
 | AD3 | `docs/ROVER1-User-Guide.md` | Operator procedures |
-| AD4 | `docs/ROVER1-Systems-Engineering-Notes.md` | Requirements verification matrix (R1 to R11) and test records (T1 to T8) |
+| AD4 | `docs/ROVER1-Systems-Engineering-Notes.md` | Requirements verification matrix (R1 to R14) and test records (T1 to T10) |
 | AD5 | `ROVER1-Changelog.md` | Release contents and part versions |
 | AD6 | Bluetooth Core Specification (GATT), W3C Web Bluetooth | BLE behaviour of the link |
 
@@ -54,6 +55,7 @@ verifying the system.
 | Downward sensing | 3-channel IR line tracker | Reserved for an edge guard |
 | Radio | BT16 Bluetooth LE module | Operator link |
 | Power | 2S Li-ion pack, 7.4 V nominal (8.4 V full), 4000 mAh | All power |
+| Camera (optional) | Old Android phone riding on the rover, running `web/eye.html` in Chrome (reference: LG Nexus 5, Android 6.0.1, Chrome 44) | Sends pictures over Wi-Fi to the helper. Advisory: it can veto a planned forward step, never drive. Own battery, no wiring to the rover |
 
 ### 3.1 Interface register
 
@@ -65,6 +67,8 @@ verifying the system.
 | IF-L | Line protocol (UART) | Firmware and client, over IF-B or USB | 7 |
 | IF-H | HTTP helper API | Phone page and helper on the Pi | 10 |
 | IF-M | Model API | Helper and Ollama on a local computer | 10 |
+| IF-C | Camera page API (HTTP) | Camera phone and helper on the Pi | 10.1 |
+| IF-V | Object detector API (HTTP) | Helper and a detector service on a local computer | 10.3 |
 
 ![ROVER1 system block diagram](images/ROVER1-System-Block-Diagram.svg)
 
@@ -275,22 +279,28 @@ interrupt sets both motor enables to 0. Second timeout (1 s later): chip reset, 
 Stuck detection (EXPLORE): every `stuck` ms the readings are compared with a snapshot. Stuck when at most one
 angle changed by 5 cm or more while at least three angles see something, or when no angle hears any echo.
 
-## 10. Software interfaces (IF-H, IF-M)
+## 10. Software interfaces (IF-H, IF-C, IF-M, IF-V)
 
 | Component | Location | Interface |
 |---|---|---|
 | Firmware | `sketches/robo_car/robo_car.ino` | IF-L |
 | Phone page | `web/index.html`, `web/garden_art.js`, `web/missions.json` | IF-B (Web Bluetooth), IF-H |
+| Camera page | `web/eye.html` (ES5 JavaScript, for Chrome 44) | IF-C |
 | Page server and helper | `pi/serve_nocache.py`, `pi/robo_llm.py`; `pi/robocar-web.service` | HTTP :8088, home network only |
+| Object detector (optional) | Separate service on the model computer, not in this repository (10.3) | IF-V |
 | Laptop tools | `robo.py`, `tools/robo_seq.py` | IF-B (bleak) or USB |
 
-### 10.1 HTTP helper API (IF-H)
+### 10.1 HTTP helper API (IF-H, IF-C)
 
 | Request | Body | Response |
 |---|---|---|
 | `GET /ask/health` | – | `{"ok": bool, "model": text, "version": text}` |
 | `POST /ask` | `{"text": text}`, ≤ 2000 bytes | `{"commands": [text], "reply": text, "ms": int}`; commands are whitelisted IF-L commands plus `wait N` |
-| `POST /act` | `{"goal": text, "scan": {angle: cm}, "in_path": int, "history": [text, ≤ 10]}`, ≤ 4000 bytes | `{"action": "fwd"\|"back"\|"left"\|"right"\|"done", "why": text, "obs": object, "ms": int}`; `fwd` is replaced by a turn when `in_path` ≤ 25 cm |
+| `POST /act` | `{"goal": text, "scan": {angle: cm}, "in_path": int, "history": [text, ≤ 10]}`, ≤ 4000 bytes | `{"action": "fwd"\|"back"\|"left"\|"right"\|"done", "why": text, "obs": object, "camera": [object] or "off", "ms": int}`, plus `"found": label` or `"veto": true` when those apply (10.4). `fwd` becomes `done` when `in_path` ≤ 25 cm |
+| `POST /see` (IF-C) | `{"image": JPEG base64, optional data: prefix}`, ≤ 1.5 MB | `{"ahead": text, "clear": bool, "suggest": "fwd"\|"left"\|"right"\|"back"\|"none", "why": text, "ms": int, "objects": [{"label", "conf", "box": [x1, y1, x2, y2] as 0–1 of the picture}], "yolo_ms": int or null}`. `suggest` is never `fwd` when `clear` is false |
+| `POST /frame` (IF-C) | `{"image": "data:image/jpeg;base64,…"}` | `{"ok": bool}`. Newest frame for the Cam view, kept in memory only and replaced by the next |
+| `GET /frame/latest` | – | `{"image": text or null, "age_ms": int or null, "see": last /see answer with its time}` |
+| `GET /camera/veto` | – | `{"veto": bool, "why": text, "age_ms": int or null}` (10.4) |
 | `GET /missions.json` | – | Page versions: name, scenery, optional `delayMs` |
 
 An empty `/ask` text returns HTTP 400 with a prompt to type something. Every other failure (model down, bad model
@@ -301,7 +311,35 @@ has something safe to show.
 
 The helper calls Ollama's chat API (`ROBO_OLLAMA_URL`, default `http://localhost:11434/api/chat`) with model
 `ROBO_MODEL` (default `gemma4:latest`), set in `pi/robocar.env` on the Pi. The model's output is advisory: it is
-parsed, checked against the whitelist and clamped before anything reaches the phone.
+parsed, checked against the whitelist and clamped before anything reaches the phone. For `/see` the picture is
+sent with the request, together with the detector's list of objects.
+
+### 10.3 Object detector API (IF-V, optional)
+
+Set `ROBO_YOLO_URL` in `pi/robocar.env` (for example `http://<model-computer>:8091/detect`); unset means no
+detector, and the camera answers come from the model alone.
+
+| Request | Body | Response |
+|---|---|---|
+| `POST /detect` | `{"image": JPEG base64}` | `{"objects": [{"label": text, "conf": 0–1, "box": [x1, y1, x2, y2] as 0–1}], "ms": int}`; on failure `{"objects": [], "error": text}` |
+| `GET /health` | – | `{"ok": true, "model": text}` |
+
+The helper waits at most 3 s and treats any failure as "no objects". It drops labels that cannot be indoors and
+that the rover's own chassis triggers (`IGNORE_LABELS` in `pi/robo_llm.py`). Any service returning this JSON
+works. The reference set-up runs Ultralytics YOLO26 medium at 640 px with a 45% confidence cut-off on the model
+computer; it is kept out of this repository because Ultralytics is licensed AGPL-3.0 (set-up in the build
+environment document).
+
+### 10.4 Camera rules (veto and finding)
+
+| Rule | Value | Behaviour |
+|---|---|---|
+| Fresh answer | ≤ 8 s old | Older or missing camera answers are ignored: no veto, no finding |
+| Veto | Model says `clear: false`, or an object at ≥ 60% confidence whose box centre is within 0.3–0.7 of the width and whose bottom is below 0.65 of the height | A forward step in Plan mode is not sent and the plan stops; in Goal mode `fwd` becomes `done` with the reason. Never steers. Manual buttons and STOP are not affected |
+| Fails open | – | No fresh answer = no veto. The firmware's 15 cm refusal and the helper's 25 cm block remain the primary protection |
+| Goal waits for a new picture | ≤ 7 s | Each `/act` waits for a camera answer that arrived after the request, so no step is chosen from a picture taken before the last move |
+| Target | Detector label or common word in the goal ("find me" = person, "sofa" = couch) | The model gets each object's label, side (left under 0.35 of the width, right over 0.65, otherwise ahead) and size (box height, 0–1) |
+| Found | Target ahead and size ≥ 0.45, or `in_path` ≤ 45 cm | Decided by the helper, not the model: returns `done` with `"found"` |
 
 ## 11. Verification matrix
 
@@ -320,11 +358,15 @@ Methods: **T** test, **I** inspection, **A** analysis, **D** demonstration. Test
 | Turn and step timing (8) | T | T2, T5 | Verified |
 | HTTP helper API (10.1) | T | Health and plan requests from the page and command line | Verified |
 | Whitelist and clamping (10.1, 10.2) | I, T | Code inspection of `pi/robo_llm.py`; T6 | Verified |
+| Camera page and detector APIs (10.1, 10.3) | T | Sample picture through `/see`; camera phone on the rover, hundreds of pictures | Verified |
+| Camera veto (10.4) | T | T9 | Verified on the helper; not yet seen stopping a real plan run |
+| Finding an object (10.4) | T | T10 | Not yet run on the rover |
 
 ## 12. Open items
 
 Tracked in `ROVER1-Issues-Log.md` (open table). Interface-related ones: line tracker polarity before enabling
-`edge` (ISS-O4), Bluetooth range (ISS-O5), reset cause after upload (ISS-O7).
+`edge` (ISS-O4), Bluetooth range (ISS-O5), reset cause after upload (ISS-O7), camera veto and finding on the rover
+(ISS-O8, ISS-O9), detector service start-up (ISS-O10).
 
 ## Appendix A. Planning constants
 

@@ -17,7 +17,7 @@ vision-language-action (VLA) command and control.
 ## 2. Requirements verification matrix (RVM)
 
 Methods: **I** inspection, **A** analysis, **D** demonstration, **T** test. Test IDs refer to section 5.
-Baseline: firmware 1.2.1, page 1.2.2, helper 1.0.0.
+Baseline: firmware 1.2.1, page 1.5.0, helper 1.5.0, camera page 0.5.0.
 
 | ID | Requirement | Rationale | Method | Verification event | Success criteria | Result | Status |
 |---|---|---|---|---|---|---|---|
@@ -33,6 +33,8 @@ Baseline: firmware 1.2.1, page 1.2.2, helper 1.0.0.
 | R10 | Each part shall report its version | Field issues must be traceable to a build | D | Page footer after connecting | Page, firmware and helper versions visible | "Page 1.0.x, Rover firmware 1.0.x, Helper 1.0.0" | Verified |
 | R11 | All interfaces shall be documented so another person can rebuild and operate the system | Hand-over and review | I | Review of `docs/ROVER1-EICD.md` rev C, wiring, build environment | Every interface in the register defined with formats, ranges, timing and errors | Documents complete; owner review pending | Pending sign-off |
 | R12 | If the rover's code stops responding, the motors shall stop within 2 s without operator action | The link-loss stop runs in the same code and would freeze with it | I, T | Code inspection of the watchdog; reset test on firmware 1.2.0 | Motors off on the first timeout; chip restarts; upload still works afterwards | Watchdog reset, restart and re-upload verified; forced-freeze test not yet run | Partially verified |
+| R13 | When a fresh camera answer reports the path blocked, a planned or Goal-mode forward step shall not run | The ultrasonic beam misses some obstacles; the camera adds an independent check that can only stop | T | T9 | Forward step vetoed with a blocking picture; no veto when the answer is stale | Vetoed from a test picture the model called clear; live chair veto in Goal mode; no veto when stale | Verified on the helper; real plan run pending (ISS-O9) |
+| R14 | In Goal mode, the rover shall find an object named in the goal when the camera can recognise it, and stop when it is centred and close | First vision-guided behaviour, still inside the same safety layers | T | T10 | Turns toward the target, approaches, stops with "found" | Not yet run on the rover | Not verified (ISS-O8) |
 
 ## 3. Architecture
 
@@ -47,19 +49,26 @@ The same system as safety layers, from the operator inward:
  Rover firmware (Arduino UNO)        reflexes · link watchdog · sensor sweep · settings in EEPROM
    ▲
    │  phone relays the approved plan
- Guard (Raspberry Pi, HTTP on the home network)   whitelist · value clamps · forward block at 25 cm
-   ▲
- Planner (offline LLM via Ollama)                 proposes plans or one next step; advisory only
+ Guard (Raspberry Pi, HTTP on the home network)   whitelist · value clamps · forward block at 25 cm · camera veto
+   ▲                        ▲
+ Planner (offline LLM)     Camera (old phone) + object detector + model    advisory; can only veto a forward step
 ```
 
 **Runtime assurance (simplex pattern):** the planner is the untrusted, capable layer; the guard and the
 firmware are simple, deterministic and always in the loop. The innermost check (15 cm forward refusal) runs on
 the rover itself, so it still acts during a delayed or lost link.
 
+**Camera (optional).** An old phone on the rover sends a picture every 2 to 8 s. The detector names objects and
+the model describes the way ahead (rules in the EICD, section 10.4). The camera has two powers only: it can veto a
+planned forward step, and in Goal mode it tells the planner where a named object is. It never sends commands to
+the rover. It fails open: a missing or stale camera answer removes the veto rather than stopping everything,
+because the camera phone is optional and the sensor and firmware checks already protect the rover.
+
 **Degraded modes**
 - Link lost: the firmware watchdog stops the rover after 3 s of silence.
 - Model unavailable: the guard returns "stop" and the operator uses the buttons.
 - Phone Wi-Fi blip during the autonomous loop: up to 3 retries, then stop.
+- Camera off, stale or detector down: no veto and no finding; everything else works as before.
 
 ## 4. Trade studies
 
@@ -70,10 +79,13 @@ the rover itself, so it still acts during a delayed or lost link.
 | Position estimate | Wheel encoders, IMU, dead reckoning from commands | Dead reckoning from reported wheel speeds: no purchase needed; drift accepted and labelled |
 | Firmware updates over the air | Bluetooth upload, USB | USB only: the module has no reset line, its baud rate differs from the bootloader's, and BLE timing is too loose. A small on-board computer would solve it later |
 | Straight-line driving | Encoders with closed-loop control, software trim | Software trim (15%): free, good enough for open-loop motors |
+| Camera | ESP32-CAM (about $10), Pi Zero 2 W with camera (about $30–40), spare Android phone | Spare phone (Nexus 5, $0): camera, Wi-Fi, battery and screen in one. Its 2015 Chrome limits the page to old JavaScript and default camera settings |
+| Where object detection runs | Pi 5 with Hailo-8L, Pi 5 processor, Mac mini M4, the camera phone | Mac mini (about 33 ms per picture): installs into one folder and changes nothing system-wide. The Pi is a shared home server, and its accelerator needs a kernel driver and compiled models. The Hailo fits a dedicated computer on the vehicle (section 8) |
+| Camera authority | Steer from the camera, veto only, advise only | Veto plus target directions to the planner: a detector trained on eye-level photos is unreliable from 10 cm up (section 5), so it may stop the rover but never drive it |
 
 ## 5. Verification
 
-Tests run on the rover on 2026-12-05 (tiles and carpet, indoor).
+Tests run on the rover on 2026-12-05 and 2026-12-06 (tiles and carpet, indoor).
 
 | Test | What was checked | Result |
 |---|---|---|
@@ -85,6 +97,8 @@ Tests run on the rover on 2026-12-05 (tiles and carpet, indoor).
 | T6 | Plain-English plans ("turn around", "drive 10 feet and do a 360") | Pass after adding deterministic expansion of distances and angles |
 | T7 | Sensor accuracy and aim against a wall at 26 in (66 cm) | Reads 65–66 cm; aim within 3° after correcting the mount |
 | T8 | Estimated motion in Explore and Follow on the display | Pass: rover and scene move with the real rover |
+| T9 | Camera veto on the helper: a blocking picture, then a stale answer; Goal mode with the live camera | Pass: vetoed with the detector's box low and centred although the model called the path clear; in Goal mode "Camera veto: camera sees a chair close ahead"; no veto once the answer was older than 8 s |
+| T10 | "Find a person" in Goal mode with the live camera | Not yet run |
 
 **Measured performance** (hard floor, 2026-12-05)
 
@@ -98,7 +112,17 @@ Measured with the sensor (speed 130, trim 15, battery partly used): a 1 s step c
 62 cm, so about 33 cm/s steady minus about 4 cm of spin-up per step. Turns: `turnms` 395 gives about 45° per
 step. The planning constants derived from these numbers are in the EICD, appendix A.
 
-**Defects:** 15 found and fixed during development, each with root cause, fix and verification, in
+**Camera measurements** (Nexus 5 on the rover, 2026-12-06)
+
+| Item | Result |
+|---|---|
+| Model answer per picture (Gemma, with the picture) | 1.7–2.1 s |
+| Detector per picture (Mac mini M4) | YOLO26 nano 22 ms at 480 px; YOLO26 medium 33 ms at 640 px (80–90 ms including transfer) |
+| Detector at floor level, 25% cut-off (98 pictures) | Chair named in a third of pictures with a chair in view, plus frequent wrong labels: train 25, cup 21, potted plant 18, suitcase 11 |
+| Same, 45% cut-off (315 pictures) | Wrong labels mostly gone (cup 0, potted plant 1, suitcase 1), but "motorcycle" 37 and "train" 15 remained: the rover's own chassis at the bottom of the picture. Those labels are now ignored |
+| Model says "not clear" | 6–9% of pictures, mostly on open floor (over-cautious, the safe direction for a veto) |
+
+**Defects:** each one found during development, with root cause, fix and verification, is in
 `ROVER1-Issues-Log.md`. Open items are tracked there too.
 
 ## 6. Known limits and risks
@@ -106,7 +130,8 @@ step. The planning constants derived from these numbers are in the EICD, appendi
 | Limit | Effect | Mitigation now | Later |
 |---|---|---|---|
 | Open-loop motors | Distances ±20%, position drift | Calibration; estimate labelled as such | Encoders or visual odometry |
-| Ultrasonic sensor | Misses thin or low objects | Forward refusal, slow speeds | Camera, bumpers |
+| Ultrasonic sensor | Misses thin or low objects | Forward refusal, slow speeds; camera veto | Depth estimation from the camera, bumpers |
+| Object detector at floor height | Misses furniture, invents labels (trained on eye-level photos) | Confidence cut-offs, ignored labels, veto-only authority | Training on pictures taken from the rover |
 | Bluetooth range ~10 m, one client | Operator must stay close | Watchdog stops the rover on loss | On-board computer with Wi-Fi |
 | Model errors | Wrong or unsafe plans | Whitelist, clamps, firmware reflexes, visible plan | Evaluation set of requests |
 
@@ -117,6 +142,8 @@ step. The planning constants derived from these numbers are in the EICD, appendi
 - A test that measures against something known (a wall, a tape) finds problems that watching does not.
 - Every firmware change gets a smoke test before and after upload; two defects above came from one change.
 - Ask "what happens if the processor hangs?" early. The first safety layers all ran in the same code; the hardware watchdog (1.2.0) closed that gap.
+- Check what each part can actually see. Asked to find a chair, Goal mode only explored: its planner received the sensor distances, never the camera.
+- A sensor trained for one viewpoint is unreliable from another. From 10 cm up, the detector called the rover's own chassis a motorcycle; give such a sensor a veto, not the wheel.
 
 ## 8. Edge deployment
 

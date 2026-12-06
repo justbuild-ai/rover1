@@ -11,6 +11,7 @@ protects it, and what would change before using the design anywhere less friendl
 | Line protocol | Any connected client can send commands | Firmware accepts only known commands, clamps every value to its range, truncates long input, and refuses forward motion inside 15 cm whatever the source |
 | Page server and helper (Pi, port 8088) | Plain HTTP on the home network, no login | Home network only (not forwarded to the internet). The helper only returns text plans; it cannot drive the rover, because only the phone holds the Bluetooth link |
 | Offline model | Runs on a local computer; prompts never leave the home network | Model output is parsed, whitelisted and clamped before the phone sees it (`pi/robo_llm.py`) |
+| Camera page and pictures (optional) | Pictures cross the home network over plain HTTP to the Pi, then to the model computer | Home network only. The newest frame is held in memory and replaced; pictures are never written to disk. The test log keeps text only (what was seen, no images). The camera can only veto a forward step, never drive |
 | Chrome flag | "Insecure origins treated as secure" is needed for Web Bluetooth over plain HTTP | Set for the Pi's single address only |
 
 ## Secrets

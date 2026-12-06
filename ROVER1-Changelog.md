@@ -8,6 +8,7 @@ major = incompatible change, minor = new feature, patch = fix.
 - "Found" is decided in code, not by the model: the target is centred and fills at least 45% of the picture height, or the sensor reads 45 cm or less while it is ahead.
 - The helper waits (up to 7 s) for a camera answer taken after the last move, so the model never steers by a view from before a turn. Safety is unchanged: camera veto, the helper's 25 cm block and the firmware's 15 cm refusal.
 - Camera veto: only detections at 60% or higher can veto.
+- Detector labels for outdoor vehicles are ignored: the camera sees the rover's own chassis and called it a motorcycle or a train (ISS-019).
 - First real run (before this release) showed why it was needed: asked to find the chair, the rover only explored, because neither Plan nor Goal mode could see the camera; the detector named the chair in 3 of 110 floor-level pictures.
 
 ## Page 1.4.0 and helper 1.4.0: camera veto (2026-12-06)

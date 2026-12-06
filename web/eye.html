@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ROVER1 Eye</title>
-<!-- Camera page for an old phone riding on the rover (version 0.1.0, "see only").
-     Every few seconds it sends one picture to the helper (POST /see), which asks the offline model what is
-     ahead. It shows the answer and the move the model would make. It never sends anything to the rover.
+<!-- Camera page for an old phone riding on the rover (version in the note at the bottom).
+     Every few seconds it sends one picture to the helper (POST /see): the object detector names what it sees and
+     the offline model describes the way ahead. It also sends a small frame for the Cam view (POST /frame).
+     It never sends anything to the rover; the helper may use its answers to veto a forward step.
      Written in ES5 on purpose: the reference camera phone (Nexus 5) runs Chrome 44. -->
 <style>
   html, body { margin: 0; background: #101317; color: #e8ebef; font: 16px/1.4 Roboto, "Helvetica Neue", Arial, sans-serif; }

@@ -22,7 +22,8 @@ When switched on, the rover **waits** (it does not drive off by itself).
 - **The sensor misses low, thin and soft things:** chair bases, chair and stool legs, plant stands,
   fabric. Expect occasional bumps; when it's stuck it backs out after about 2 seconds.
 - **One controller at a time:** the phone, the Mac or the Pi, never two at once.
-- **No camera yet.** It can't recognise people or the dog. Follow me follows whatever is nearest.
+- **The camera is optional and advisory.** It recognises people and pets far better than furniture from floor
+  height, and each answer is about 2 s old. Follow me ignores it and follows whatever is nearest.
 - **Stair guard is off** until the floor sensors are tested on your floors. Keep it away from stairs.
 - The TV-style IR remote is **not supported** (the servo's electrical noise blocks it).
 
@@ -139,6 +140,26 @@ Nothing goes to the internet. It answers in about 2 seconds with a plan, shown a
 **Goal** (closed loop; the switch above the box): type a goal instead, for example "explore without hitting anything".
 The rover repeats three things, up to 20 times: looks around (sensor sweep), lets the model pick one move,
 does that move. Each decision appears as a numbered line with the model's reason. STOP or Cancel ends it.
+With the camera running, a goal can name something to find, for example "find a person" or "find the dog":
+each line then also shows what the camera sees, and the rover stops with "Found the person straight ahead".
+
+### Camera (optional)
+
+An old Android phone fixed to the rover can act as its eye. It has its own battery and no wires to the rover.
+
+1. On that phone, open `http://<pi-ip>:8088/eye.html` in Chrome and allow the camera.
+2. Tap **Start**. **Back camera / Front camera** switches lenses (remembered). Choose how often it looks:
+   every 2, 4 or 8 s. Use **Every 2 s** while driving.
+3. The phone shows what is ahead, the move the model would make, and yellow boxes around objects it recognises.
+4. On the control phone, tap **Cam** in the view card at the top (next to Sim and Radar) to see the same view with its boxes. "Camera paused"
+   means no new picture for a while.
+
+What the camera does:
+- **Veto:** if a recent picture shows the way blocked, a planned forward step does not run and
+  the plan stops with "camera veto" and the reason. The buttons and STOP are never blocked.
+- **Find:** in Goal mode, it tells the model where a named object is, so the rover can turn toward it.
+- It never drives the rover. If the camera phone is off or paused, everything works as before, without the veto.
+- Exact rules and numbers: interface document (EICD), section 10.4.
 
 ## 6. Tuning
 
