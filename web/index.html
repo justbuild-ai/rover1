@@ -49,7 +49,7 @@
     background: var(--bg); padding: 4px 0 8px; z-index: 1; }
   .tl-head h2 { margin: 0; font-size: 20px; font-weight: 800; font-stretch: 120%; }
   .tl-head small { display: block; font-size: 12px; font-weight: 500; color: var(--dim); font-stretch: 100%; }
-  .tl-close, .tl-save { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--rule-hi); background: var(--raised);
+  .tl-close, .tl-save { white-space: nowrap; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--rule-hi); background: var(--raised);
     color: var(--text); font: 600 13px var(--font); }
   .tl-card { background: var(--card); border: 1px solid var(--rule); border-radius: 18px; padding: 12px 14px; }
   .tl-card h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--dim); }
@@ -348,6 +348,10 @@
     </div>
     <section class="tl-card"><h3>Link</h3><dl class="tl-grid" id="tlLink"></dl></section>
     <section class="tl-card"><h3>Rover board</h3><dl class="tl-grid" id="tlBoard"></dl></section>
+    <section class="tl-card"><h3>Board health</h3><dl class="tl-grid" id="tlHealth"></dl>
+      <div class="tl-actions"><span class="tl-note" id="tlResetNote">Restarts the rover's chip. Motors stop; settings are kept.</span>
+        <button type="button" class="tl-save" id="tlReset">Reset board</button></div>
+    </section>
     <section class="tl-card"><h3>Distance sensor</h3><dl class="tl-grid" id="tlSensor"></dl></section>
     <section class="tl-card"><h3>Motors</h3>
       <div class="tl-motor"><span>Left</span><div class="tl-track"><div class="tl-fill" id="tlFillL"></div></div><span id="tlPwmL">–</span></div>
@@ -418,7 +422,7 @@ function plot(zone, cm) {
               dot.style.fill = COLOR[t]; }
 }
 
-const PAGE_VERSION = "1.1.0";   // semantic versioning; firmware and helper versions are read at runtime
+const PAGE_VERSION = "1.2.0";   // semantic versioning; firmware and helper versions are read at runtime
 const VER = { page: PAGE_VERSION, fw: null, helper: null };
 function showVersions() {
   $("versions").textContent = [`Page ${VER.page}`, VER.fw && `Rover firmware ${VER.fw}`, VER.helper && `Helper ${VER.helper}`].filter(Boolean).join(", ");
@@ -1024,7 +1028,7 @@ loadMissions();
 // ---- Telemetry: everything the boards report, plus link statistics; log can be saved as CSV ----
 const telem = (() => {
   const log = [], MAX = 5000, rxTimes = [];
-  let rxLines = 0, rxBytes = 0, txCmds = 0, txBytes = 0, connAt = 0, last = {}, scanAt = 0, nearest = null;
+  let rxLines = 0, rxBytes = 0, txCmds = 0, txBytes = 0, connAt = 0, last = {}, scanAt = 0, nearest = null, diag = null, bootCause = null, armT = null;
   const fmt = n => n == null ? "–" : n;
   const ago = t => !t ? "–" : (Date.now() - t < 1000 ? "now" : Math.round((Date.now() - t) / 1000) + " s ago");
   const wheel = p => Math.round(Math.sign(p) * Math.max(0, Math.abs(p) - 40) * 0.4);
@@ -1041,6 +1045,12 @@ const telem = (() => {
         pwm: pw ? [+pw[1], +pw[2]] : null, floor: fl ? [fl[1], fl[2], fl[3]] : null,
         event: (line.split("last:")[1] || "").trim(), at: now };
     }
+    if (line.startsWith("DIAG ")) {
+      const g = k => { const x = (line.match(new RegExp(k + "=(-?\\d+)")) || [])[1]; return x == null ? null : +x; };
+      diag = { temp: g("temp"), vcc: g("vcc"), loop: g("loop"), ram: g("ram"), up: g("up"), clock: g("clock"),
+        cause: (line.split("reset:")[1] || "").trim(), at: now };
+    }
+    if (line.startsWith("RESET ")) bootCause = line.slice(6).trim();
     if (line.startsWith("SCAN ")) {
       scanAt = now; nearest = null;
       for (const p of line.slice(5).trim().split(/\s+/)) { const [a, d] = p.split(":").map(Number); if (d < 300 && (!nearest || d < nearest[1])) nearest = [a, d]; }
@@ -1066,6 +1076,11 @@ const telem = (() => {
     rows("tlBoard", [["Firmware", fmt(VER.fw)], ["Mode", last.mode ? (MODE_LABEL[last.mode] || last.mode) : "–"],
       ["Last event", last.event ? (EVENT_LABEL[last.event] || last.event) : "–"], ["Top speed setting", fmt(last.speed)],
       ["Stop distance", stopCm + " cm"], ["Drive step", moveMs + " ms"], ["Turn step", turnMs + " ms"]]);
+    const up = diag && diag.up != null ? (diag.up >= 3600 ? Math.floor(diag.up / 3600) + " h " : "") + Math.floor(diag.up % 3600 / 60) + " min " + diag.up % 60 + " s" : "–";
+    rows("tlHealth", diag ? [["Chip temperature", diag.temp + " °C (approximate)"], ["5 V supply", (diag.vcc / 1000).toFixed(2) + " V"],
+      ["Main loop rate", diag.loop + " Hz"], ["Free memory", diag.ram + " of 2048 bytes"], ["Uptime", up],
+      ["Clock", diag.clock + " MHz"], ["Last reset", diag.cause || bootCause || "–"], ["Updated", ago(diag.at)]]
+      : [["Status", VER.fw && !/^1\.[01]\./.test(VER.fw) ? "Waiting for the first report" : "Needs rover firmware 1.2.0 or later"]]);
     rows("tlSensor", [["Left", cm(last.left)], ["Ahead", cm(last.ahead)], ["Right", cm(last.right)],
       ["Nearest in last sweep", nearest ? `${nearest[1]} cm at ${nearest[0]}°` : "–"], ["Last sweep", ago(scanAt)]]);
     motor("L", last.pwm && last.pwm[0]); motor("R", last.pwm && last.pwm[1]);
@@ -1089,6 +1104,14 @@ const telem = (() => {
   $("telem").addEventListener("close", () => { clearInterval(timer); $("telemBtn").focus(); });
   $("tlClose").addEventListener("click", () => $("telem").close());
   $("tlSave").addEventListener("click", save);
+  $("tlReset").addEventListener("click", () => {     // two taps: the first arms it for 3 s
+    const b = $("tlReset");
+    if (!writer) return;
+    if (!armT) { b.textContent = "Tap again to reset"; armT = setTimeout(() => { armT = null; b.textContent = "Reset board"; }, 3000); return; }
+    clearTimeout(armT); armT = null; b.textContent = "Reset board";
+    diag = null; send("reset");
+    setTimeout(() => { send("watch"); send("version"); }, 2500);   // restarted chip: turn the status stream back on
+  });
   return { rx, tx, connected() { connAt = Date.now(); } };
 })();
 </script>
