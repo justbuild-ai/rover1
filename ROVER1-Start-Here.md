@@ -58,6 +58,7 @@ Safety is layered, and the model is never trusted alone:
 - `docs/ROVER1-Build-Environment.md`: exact tool and library versions
 - `docs/ROVER1-Security-Notes.md`: what is exposed and how it is protected
 - `ROVER1-Issues-Log.md`: every defect found, its cause, fix and verification, and what is still open
+- `ROVER1-Programmatics.md`: schedule, hours, resources, AI tool efficiency and hardware costs
 
 ## Credits
 

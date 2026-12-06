@@ -55,6 +55,7 @@ what it can do. Details, requirements, trades and test results are in
 | [`docs/ROVER1-Build-Environment.md`](docs/ROVER1-Build-Environment.md) | Exact tool, library and model versions |
 | [`ROVER1-Changelog.md`](ROVER1-Changelog.md) | Releases and part versions |
 | [`ROVER1-Issues-Log.md`](ROVER1-Issues-Log.md) | Defects found, root causes, fixes, verification, open items |
+| [`ROVER1-Programmatics.md`](ROVER1-Programmatics.md) | Schedule (2 days, about 12 hours), labor, tools, hardware costs |
 | [`ROVER1-Credits.md`](ROVER1-Credits.md) | Manufacturers, tools, trademarks |
 
 ## Where it is going
