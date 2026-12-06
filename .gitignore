@@ -22,3 +22,6 @@ web/missions.local.json
 web/assets/moon/
 web/assets/defense/
 tools/moon_assets.swift.local
+
+# KiCad per-user view settings
+*.kicad_prl
