@@ -4,6 +4,7 @@
   POST /see {"image": "<JPEG base64>"} -> {"ahead", "clear", "suggest", "why", "ms"} (camera page, advisory only)
   POST /frame {"image": "<JPEG base64>"} stores the latest camera frame in memory (never on disk)
   GET  /frame/latest -> {"image", "age_ms", "see"} for the control page's Cam view
+  GET  /camera/veto -> {"veto", "why", "age_ms"}: camera veto on forward steps (Plan and Goal modes)
 The helper only suggests whitelisted commands (robo_llm.py); the phone runs them over Bluetooth."""
 import base64, json, sys, time, urllib.request
 from functools import partial
@@ -11,9 +12,28 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import robo_llm
 
-VERSION = "1.3.0"   # helper release (semantic versioning)
+VERSION = "1.4.0"   # helper release (semantic versioning)
 
-LATEST = {"image": None, "t": 0.0, "see": None}   # newest camera frame and model answer, memory only
+LATEST = {"image": None, "t": 0.0, "see": None, "see_t": 0.0}   # newest camera frame and answer, memory only
+
+# Camera veto: blocks a forward step in Plan and Goal modes. It only ever stops, never steers.
+# Fails open: with no fresh camera answer there is no veto, because the ultrasonic sensor and the firmware's
+# forward refusal remain the primary protection and the camera phone is optional.
+VETO_MAX_AGE_S = 8          # Eye page "every 4 s" plus ~2 s of model time gives a new answer about every 6 s
+VETO_CENTER = (0.3, 0.7)    # object box centre within this horizontal band = in the rover's path
+VETO_LOW = 0.65             # object box bottom below this fraction of the picture height = close
+
+def camera_veto():
+    s, age = LATEST["see"], time.time() - LATEST["see_t"]
+    if not s or age > VETO_MAX_AGE_S:
+        return False, "no fresh camera answer", int(age * 1000) if LATEST["see_t"] else None
+    if s.get("clear") is False:
+        return True, f"camera says the path is not clear ({s.get('ahead', '')[:60]})", int(age * 1000)
+    for o in s.get("objects") or []:
+        x1, y1, x2, y2 = o["box"]
+        if VETO_CENTER[0] <= (x1 + x2) / 2 <= VETO_CENTER[1] and y2 >= VETO_LOW:
+            return True, f"camera sees a {o['label']} close ahead", int(age * 1000)
+    return False, "camera sees the way clear", int(age * 1000)
 
 class NoCache(SimpleHTTPRequestHandler):
     def end_headers(self):
@@ -29,6 +49,9 @@ class NoCache(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if self.path.startswith("/camera/veto"):
+            v, why, age = camera_veto()
+            return self.reply(200, {"veto": v, "why": why, "age_ms": age})
         if self.path.startswith("/frame/latest"):
             age = int((time.time() - LATEST["t"]) * 1000) if LATEST["t"] else None
             return self.reply(200, {"image": LATEST["image"], "age_ms": age, "see": LATEST["see"]})
@@ -69,8 +92,13 @@ class NoCache(SimpleHTTPRequestHandler):
             if not scan or not str(d.get("goal", "")).strip():
                 return self.reply(400, {"action": "done", "why": "Need a goal and a fresh scan."})
             ip = d.get("in_path")
-            self.reply(200, robo_llm.act(d["goal"], scan, int(ip) if ip is not None else None,
-                                         [str(h)[:60] for h in (d.get("history") or [])][:10]))
+            r = robo_llm.act(d["goal"], scan, int(ip) if ip is not None else None,
+                             [str(h)[:60] for h in (d.get("history") or [])][:10])
+            if r.get("action") == "fwd":
+                v, why, _ = camera_veto()
+                if v:
+                    r.update(action="done", why=f"Camera veto: {why}.", veto=True)
+            self.reply(200, r)
         except Exception:
             self.reply(200, {"action": "done", "why": "The offline model didn't answer, so the rover stops."})
 
@@ -98,7 +126,7 @@ class NoCache(SimpleHTTPRequestHandler):
             img = img.split(",", 1)[1] if img.startswith("data:") else img
             base64.b64decode(img[:64] + "=" * (-len(img[:64]) % 4), validate=True)   # quick sanity check
             r = robo_llm.see(img)
-            LATEST["see"] = dict(r, t=time.strftime("%H:%M:%S"))
+            LATEST["see"], LATEST["see_t"] = dict(r, t=time.strftime("%H:%M:%S")), time.time()
             self.reply(200, r)
             try:   # test log: text only, no pictures are kept
                 with open("see_log.jsonl", "a") as f:

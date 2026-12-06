@@ -433,7 +433,7 @@ function plot(zone, cm) {
               dot.style.fill = COLOR[t]; }
 }
 
-const PAGE_VERSION = "1.3.0";   // semantic versioning; firmware and helper versions are read at runtime
+const PAGE_VERSION = "1.4.0";   // semantic versioning; firmware and helper versions are read at runtime
 const VER = { page: PAGE_VERSION, fw: null, helper: null };
 function showVersions() {
   $("versions").textContent = [`Page ${VER.page}`, VER.fw && `Rover firmware ${VER.fw}`, VER.helper && `Helper ${VER.helper}`].filter(Boolean).join(", ");
@@ -948,6 +948,17 @@ async function runPlan() {
     drawPlan(i);
     const [w, n] = plan[i].split(" ");
     if (w === "wait") { await pause(+n * 1000, r); continue; }
+    if (w === "fwd") {   // camera veto: a forward step is skipped and the plan stops if the camera objects
+      let v = null;
+      try {
+        const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 1500);
+        v = await (await fetch("/camera/veto", { cache: "no-store", signal: ctl.signal })).json(); clearTimeout(t);
+      } catch (e) {}
+      if (v && v.veto) {
+        $("askNote").textContent = `Stopped before step ${i + 1}: camera veto, ${v.why}.`;
+        r.cancelled = true; run = null; break;
+      }
+    }
     await send(plan[i]);
     // a new step cuts off the one in progress, so let each step finish first
     await pause(w === "fwd" || w === "back" ? moveMs + 350 : w === "left" || w === "right" ? turnMs + 350 : 300, r);

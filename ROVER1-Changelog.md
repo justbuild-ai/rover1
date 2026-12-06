@@ -3,6 +3,11 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## Page 1.4.0 and helper 1.4.0: camera veto (2026-12-06)
+- Camera veto on forward steps in Plan and Goal modes: a forward step is blocked when the latest camera answer (at most 8 s old) says the path is not clear, or the detector sees an object low and in the middle of the picture. It only stops, never steers. Manual buttons and STOP are unchanged.
+- Fails open: with no fresh camera answer there is no veto; the ultrasonic sensor and the firmware's forward refusal stay the primary protection.
+- Verified: a test picture the model wrongly called clear was still vetoed by the detector (bus low and centred); in Goal mode a forward choice became "Camera veto: camera sees a chair close ahead" from the rover's live camera.
+
 ## Page 1.3.0, helper 1.3.0, Eye page 0.5.0 (2026-12-06)
 - Control page views are now Sim (the simulated surface), Cam and Radar. Cam shows the camera phone's newest frame (about every 0.7 s) with the detector's labeled boxes and the model's line; it says when the camera has paused.
 - Helper: `POST /frame` and `GET /frame/latest` relay the newest frame in memory only (never written to disk). A text-only test log (`see_log.jsonl`, git-ignored) records each camera answer.
