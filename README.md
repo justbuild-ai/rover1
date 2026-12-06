@@ -28,15 +28,7 @@ or is delayed? How do you document and verify interfaces so someone else can pic
 
 ## How it is built (systems view)
 
-```
- Operator (phone) ──BLE──▶ Rover firmware: reflexes, link watchdog, sensor sweep   [trusted, deterministic]
-        │ HTTP
-        ▼
- Guard (Raspberry Pi): whitelist, value clamps, forward block                      [trusted, deterministic]
-        │
-        ▼
- Planner: offline LLM                                                              [untrusted, advisory]
-```
+![ROVER1 system block diagram: rover hardware, phone, Raspberry Pi 5 and Mac mini, with interface IDs](docs/images/ROVER1-System-Block-Diagram.svg)
 
 A simple runtime-assurance pattern: the untrusted planner can only act through deterministic layers that bound
 what it can do. Details, requirements, trades and test results are in

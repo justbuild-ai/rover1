@@ -36,6 +36,10 @@ Baseline: firmware 1.2.1, page 1.2.2, helper 1.0.0.
 
 ## 3. Architecture
 
+![ROVER1 system block diagram](images/ROVER1-System-Block-Diagram.svg)
+
+The same system as safety layers, from the operator inward:
+
 ```
  Operator (phone page, Web Bluetooth)
    │  BLE, 20-byte packets, line protocol

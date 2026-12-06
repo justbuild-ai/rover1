@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 780" width="1280" height="780" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<title>ROVER1 system block diagram</title>
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1b1f24"/></marker>
+<marker id="ahs" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#1b1f24"/></marker>
+</defs>
+<rect width="1280" height="780" fill="#ffffff"/>
+<text x="40" y="44" font-size="24" font-weight="800" fill="#1b1f24" text-anchor="start">ROVER1 system block diagram</text>
+<text x="40" y="68" font-size="13.5" font-weight="400" fill="#5b636e" text-anchor="start">Interface IDs (IF-…) are defined in docs/ROVER1-EICD.md. Thick border: deterministic safety, always in the loop.</text>
+<rect x="30" y="90" width="600" height="560" rx="14" fill="#f3f4f6"/>
+<text x="48" y="118" font-size="15" font-weight="700" fill="#5b636e" text-anchor="start">On the rover</text>
+<rect x="660" y="90" width="300" height="250" rx="14" fill="#f3f4f6"/>
+<text x="678" y="118" font-size="15" font-weight="700" fill="#5b636e" text-anchor="start">Operator</text>
+<rect x="660" y="380" width="590" height="270" rx="14" fill="#f3f4f6"/>
+<text x="678" y="408" font-size="15" font-weight="700" fill="#5b636e" text-anchor="start">Home network (reference set-up)</text>
+<rect x="60" y="135" width="190" height="62" rx="9" fill="#fff" stroke="#1b1f24" stroke-width="1.4"/>
+<text x="74" y="160" font-size="15" font-weight="700" fill="#1b1f24" text-anchor="start">Battery</text>
+<text x="74" y="182" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">2S Li-ion, 7.4 V, 4000 mAh</text>
+<rect x="60" y="245" width="190" height="62" rx="9" fill="#fff" stroke="#1b1f24" stroke-width="1.4"/>
+<text x="74" y="270" font-size="15" font-weight="700" fill="#1b1f24" text-anchor="start">Smart Car Shield V3.0</text>
+<text x="74" y="292" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Connectors, power switch</text>
+<rect x="290" y="215" width="310" height="150" rx="9" fill="#fff" stroke="#1b1f24" stroke-width="3.2"/>
+<text x="304" y="240" font-size="15" font-weight="700" fill="#1b1f24" text-anchor="start">UNO R3 (ATmega328P, 16 MHz)</text>
+<text x="304" y="262" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Rover firmware</text>
+<text x="304" y="281" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Forward refusal under 15 cm</text>
+<text x="304" y="300" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Link-loss stop after 3 s</text>
+<text x="304" y="319" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Hardware watchdog: motors off in 1 s</text>
+<rect x="420" y="125" width="180" height="62" rx="9" fill="#fff" stroke="#1b1f24" stroke-width="1.4"/>
+<text x="434" y="150" font-size="15" font-weight="700" fill="#1b1f24" text-anchor="start">BT16 module</text>
+<text x="434" y="172" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Bluetooth LE, UART 9600</text>
+<rect x="60" y="420" width="190" height="62" rx="9" fill="#fff" stroke="#1b1f24" stroke-width="1.4"/>
+<text x="74" y="445" font-size="15" font-weight="700" fill="#1b1f24" text-anchor="start">L298N motor driver</text>
+<text x="74" y="467" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Two H-bridges, PWM</text>
+<rect x="60" y="545" width="190" height="62" rx="9" fill="#fff" stroke="#1b1f24" stroke-width="1.4"/>
+<text x="74" y="570" font-size="15" font-weight="700" fill="#1b1f24" text-anchor="start">4 DC gear motors</text>
+<text x="74" y="592" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Paired per side (skid steer)</text>
+<rect x="290" y="420" width="170" height="80" rx="9" fill="#fff" stroke="#1b1f24" stroke-width="1.4"/>
+<text x="304" y="445" font-size="15" font-weight="700" fill="#1b1f24" text-anchor="start">Distance sensor</text>
+<text x="304" y="467" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">HC-SR04 ultrasonic</text>
+<text x="304" y="486" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">on SG90 servo (sweep)</text>
+<rect x="480" y="420" width="120" height="80" rx="9" fill="#fff" stroke="#1b1f24" stroke-width="1.4"/>
+<text x="494" y="445" font-size="15" font-weight="700" fill="#1b1f24" text-anchor="start">Line tracker</text>
+<text x="494" y="467" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">3 downward</text>
+<text x="494" y="486" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">IR sensors</text>
+<path d="M155,197 L155,245" fill="none" stroke="#b7bcc4" stroke-width="6"/>
+<path d="M250,276 L290,276" fill="none" stroke="#b7bcc4" stroke-width="6"/>
+<path d="M120,307 L120,420" fill="none" stroke="#b7bcc4" stroke-width="6"/>
+<rect x="147.4" y="213" width="77.2" height="19" rx="4" fill="#fff"/>
+<text x="186" y="227" font-size="12" font-weight="600" fill="#1b1f24" text-anchor="middle">IF-P power</text>
+<path d="M370,365 L370,395 L155,395 L155,420" fill="none" stroke="#1b1f24" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="189.8" y="386" width="144.4" height="19" rx="4" fill="#fff"/>
+<text x="262" y="400" font-size="12" font-weight="600" fill="#1b1f24" text-anchor="middle">IF-S PWM + direction</text>
+<path d="M155,482 L155,545" fill="none" stroke="#1b1f24" stroke-width="1.6" marker-end="url(#ah)"/>
+<path d="M375,365 L375,420" fill="none" stroke="#1b1f24" stroke-width="1.6" marker-end="url(#ah)"/>
+<path d="M540,420 L540,365" fill="none" stroke="#1b1f24" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="543" y="381" width="36.88" height="19" rx="4" fill="#fff"/>
+<text x="548" y="395" font-size="12" font-weight="600" fill="#1b1f24" text-anchor="start">IF-S</text>
+<path d="M510,187 L510,215" fill="none" stroke="#1b1f24" stroke-width="1.6" marker-end="url(#ah)" marker-start="url(#ahs)"/>
+<rect x="540" y="192" width="36.88" height="19" rx="4" fill="#fff"/>
+<text x="545" y="206" font-size="12" font-weight="600" fill="#1b1f24" text-anchor="start">UART</text>
+<rect x="290" y="690" width="310" height="62" rx="9" fill="#fff" stroke="#1b1f24" stroke-width="1.4"/>
+<text x="304" y="715" font-size="15" font-weight="700" fill="#1b1f24" text-anchor="start">Laptop (development only)</text>
+<text x="304" y="737" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">USB: firmware upload, test scripts</text>
+<path d="M600,330 L615,330 L615,721 L600,721" fill="none" stroke="#9aa1ab" stroke-width="1.6" stroke-dasharray="3 4" marker-end="url(#ah)" marker-start="url(#ahs)"/>
+<rect x="579.76" y="658" width="70.48" height="19" rx="4" fill="#fff"/>
+<text x="615" y="672" font-size="12" font-weight="600" fill="#1b1f24" text-anchor="middle">USB, IF-L</text>
+<rect x="680" y="135" width="260" height="180" rx="9" fill="#fff" stroke="#1b1f24" stroke-width="1.4"/>
+<text x="694" y="160" font-size="15" font-weight="700" fill="#1b1f24" text-anchor="start">Android phone, Chrome</text>
+<text x="694" y="182" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Operator console (web page)</text>
+<text x="694" y="201" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Surface and Radar views</text>
+<text x="694" y="220" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Telemetry, data log</text>
+<text x="694" y="239" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Plan (open loop), Goal (closed loop)</text>
+<text x="694" y="258" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">STOP always available</text>
+<path d="M600,150 L680,150" fill="none" stroke="#1b1f24" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#ah)" marker-start="url(#ahs)"/>
+<rect x="621.56" y="126" width="36.88" height="19" rx="4" fill="#fff"/>
+<text x="640" y="140" font-size="12" font-weight="600" fill="#1b1f24" text-anchor="middle">IF-B</text>
+<text x="640" y="172" font-size="11.5" font-weight="600" fill="#1b1f24" text-anchor="middle">BLE</text>
+<text x="640" y="187" font-size="11.5" font-weight="400" fill="#5b636e" text-anchor="middle">~10 m</text>
+<text x="640" y="207" font-size="11.5" font-weight="400" fill="#5b636e" text-anchor="middle">carries</text>
+<text x="640" y="222" font-size="11.5" font-weight="400" fill="#5b636e" text-anchor="middle">IF-L</text>
+<rect x="680" y="430" width="260" height="170" rx="9" fill="#fff" stroke="#1b1f24" stroke-width="3.2"/>
+<text x="694" y="455" font-size="15" font-weight="700" fill="#1b1f24" text-anchor="start">Raspberry Pi 5 (16 GB)</text>
+<text x="694" y="477" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Serves the page</text>
+<text x="694" y="496" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Guard: command whitelist,</text>
+<text x="694" y="515" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">value clamps, forward</text>
+<text x="694" y="534" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">block under 25 cm</text>
+<rect x="970" y="430" width="260" height="170" rx="9" fill="#fff" stroke="#1b1f24" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="984" y="455" font-size="15" font-weight="700" fill="#1b1f24" text-anchor="start">Mac mini (M4, 24 GB)</text>
+<text x="984" y="477" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Ollama, Gemma 8B</text>
+<text x="984" y="496" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Planner: proposes plans</text>
+<text x="984" y="515" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">or one next step</text>
+<text x="984" y="534" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Advisory only, untrusted</text>
+<path d="M922,315 L922,430" fill="none" stroke="#1b1f24" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#ah)" marker-start="url(#ahs)"/>
+<rect x="768.88" y="346" width="151.12" height="19" rx="4" fill="#fff"/>
+<text x="915" y="360" font-size="12" font-weight="600" fill="#1b1f24" text-anchor="end">IF-H  HTTP over Wi-Fi</text>
+<path d="M940,515 L970,515" fill="none" stroke="#1b1f24" stroke-width="1.6" marker-end="url(#ah)" marker-start="url(#ahs)"/>
+<rect x="936.56" y="486" width="36.88" height="19" rx="4" fill="#fff"/>
+<text x="955" y="500" font-size="12" font-weight="600" fill="#1b1f24" text-anchor="middle">IF-M</text>
+<text x="985" y="123" font-size="14" font-weight="700" fill="#5b636e" text-anchor="start">Legend</text>
+<rect x="985" y="135" width="36" height="22" rx="5" fill="#fff" stroke="#1b1f24" stroke-width="3.2"/>
+<text x="1033" y="151" font-size="13" font-weight="400" fill="#1b1f24" text-anchor="start">Deterministic safety</text>
+<rect x="985" y="169" width="36" height="22" rx="5" fill="#fff" stroke="#1b1f24" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="1033" y="185" font-size="13" font-weight="400" fill="#1b1f24" text-anchor="start">Advisory only (AI model)</text>
+<rect x="985" y="203" width="36" height="22" rx="5" fill="#fff" stroke="#1b1f24" stroke-width="1.4"/>
+<text x="1033" y="219" font-size="13" font-weight="400" fill="#1b1f24" text-anchor="start">Hardware or service</text>
+<path d="M985,250 L1021,250" fill="none" stroke="#1b1f24" stroke-width="1.6" marker-end="url(#ah)"/>
+<text x="1033" y="255" font-size="13" font-weight="400" fill="#1b1f24" text-anchor="start">Wired data</text>
+<path d="M985,275 L1021,275" fill="none" stroke="#1b1f24" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+<text x="1033" y="280" font-size="13" font-weight="400" fill="#1b1f24" text-anchor="start">Wireless data</text>
+<path d="M985,300 L1021,300" fill="none" stroke="#b7bcc4" stroke-width="6"/>
+<text x="1033" y="305" font-size="13" font-weight="400" fill="#1b1f24" text-anchor="start">Power</text>
+<path d="M985,325 L1021,325" fill="none" stroke="#9aa1ab" stroke-width="1.6" stroke-dasharray="3 4"/>
+<text x="1033" y="330" font-size="13" font-weight="400" fill="#1b1f24" text-anchor="start">Development link</text>
+</svg>

@@ -66,13 +66,7 @@ verifying the system.
 | IF-H | HTTP helper API | Phone page and helper on the Pi | 10 |
 | IF-M | Model API | Helper and Ollama on a local computer | 10 |
 
-```
- Battery ─IF-P─▶ Shield ─▶ UNO ─IF-S─▶ L298N, servo, HC-SR04, line tracker
-                            │
-                          UART ─▶ BT16 ═IF-B═▶ Phone page ─IF-H─▶ Helper (Pi) ─IF-M─▶ Ollama
-                            │       (IF-L runs end to end over UART and BLE)
-                          USB ─▶ laptop (uploads; IF-L for tests)
-```
+![ROVER1 system block diagram](images/ROVER1-System-Block-Diagram.svg)
 
 ## 4. Power interfaces (IF-P)
 
