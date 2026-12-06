@@ -53,11 +53,15 @@ Only Chrome can use Bluetooth from a web page. DuckDuckGo, Samsung Internet and 
 
 ### Reading the screen
 
+<img src="../web/ROVER1-Full-Page.png" width="300" alt="The whole phone page: views, modes, drive pad, speed, plain-English box, versions">
+
 | Element | Meaning |
 |---|---|
 | ROVER1, mission clock | Time since you connected |
+| Telemetry button | Opens the live telemetry panel (see below) |
 | Link light | White = live data; amber with "No data for N s" = the rover stopped answering |
-| Radar scope | What the sensor sees: dots for left, ahead and right at their real distance |
+| Radar scope | What the sensor sees: dots for left, ahead and right at their real distance (rings at 50 cm, 1 m, 1.5 m) |
+| Left / Ahead / Right numbers | Distances in cm; "far" = nothing in range |
 | Dot / number colour | White = clear, amber = under 1 m, red = inside the stop distance |
 | Dashed red ring | The rover's stop distance |
 | Shaded outline + small dots | Last sensor sweep (**Look around** button, or every step of a Goal): shaded = open space, dots = echoes. Fades after 10 s. Misses thin and soft things |
@@ -67,6 +71,10 @@ Only Chrome can use Bluetooth from a web page. DuckDuckGo, Samsung Internet and 
 | Speed − / + | Changes top speed by 10, saved on the rover |
 
 ### Surface view (simulation)
+
+| Surface | Radar |
+|---|---|
+| ![Garden scene drawn from live sensor readings](../web/ROVER1-Surface-View.png) | ![Radar sweep of sensor echoes with distance rings](../web/ROVER1-Radar-View.png) |
 
 The card at the top opens on **Surface**: a simulated garden seen from behind the rover, built from real data.
 Obstacles appear where the sensor got echoes (after **Look around**, each Goal step, and while exploring),
@@ -81,6 +89,21 @@ lawn, six obstacles and the rover, all lit from the same side. Photo scenery is 
 
 Page versions (name at the top, scenery folder, optional comms delay) are listed in `web/missions.json`. With more
 than one entry the page shows a picker under the header.
+
+### Telemetry
+
+<img src="../web/ROVER1-Telemetry.png" width="300" alt="Telemetry panel: link, rover board, board health, sensors, motors">
+
+Tap **Telemetry** (next to the mission clock) for everything the boards report, updated 4 times a second:
+
+- **Link:** connection, status messages per second, time since the last one, data in and out.
+- **Rover board:** firmware version, mode, last event, speed and step settings.
+- **Board health** (firmware 1.2.0 and later): chip temperature (approximate, ±10 °C), 5 V supply, main loop
+  rate, free memory, uptime, clock, and why the chip last restarted. **Reset board** restarts the chip: tap it
+  twice within 3 s. The motors stop and settings are kept.
+- **Distance sensor, motors, line tracker:** live readings; motor power from −255 to 255 with estimated wheel speed.
+- **Not measured:** battery voltage, motor current, board temperature, Bluetooth signal strength.
+- **Data log:** the latest lines on screen; **Save log (CSV)** saves everything sent and received to the phone.
 
 ### Link-loss watchdog
 
@@ -97,6 +120,8 @@ the rover). Off every time the page loads.
 
 ### Plain-English commands (optional)
 
+<img src="../web/ROVER1-Plan-Goal.png" width="360" alt="Plain-English box with Plan (open loop) and Goal (closed loop)">
+
 The box at the bottom ("Tell the rover what to do") sends your sentence to the offline model (Ollama on your own computer).
 Nothing goes to the internet. It answers in about 2 seconds with a plan, shown as tags:
 
@@ -108,6 +133,8 @@ Nothing goes to the internet. It answers in about 2 seconds with a plan, shown a
 - The model can only use the rover's own commands, plus waits. Anything else is rejected and nothing runs.
 - It needs the computer running the offline model awake and online. If it isn't, the box is greyed out and the buttons still work.
 - Turns are estimates: one turn step is about 45°, depending on the floor.
+
+**Plan** (open loop) is the default: the model returns the whole list once and it runs without looking again.
 
 **Goal** (closed loop; the switch above the box): type a goal instead, for example "explore without hitting anything".
 The rover repeats three things, up to 20 times: looks around (sensor sweep), lets the model pick one move,
