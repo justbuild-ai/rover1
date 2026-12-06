@@ -37,6 +37,37 @@
   .dot.stale { background: var(--caution); }
   .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: -4px; }
   .bar .age { font-size: 13px; color: var(--faint); }
+  header .right { display: inline-flex; align-items: center; gap: 10px; }
+  .telem-btn { padding: 7px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--rule);
+    color: var(--text); font: 600 13px var(--font); }
+  .telem-btn:focus-visible, .tl-close:focus-visible, .tl-save:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  dialog.tl { inset: 0; width: 100%; max-width: 440px; max-height: 100dvh; height: 100dvh; margin: 0 auto; padding: 0; overflow-x: hidden;
+    border: 0; background: var(--bg); color: var(--text); font: 15px/1.4 var(--font); font-variant-numeric: tabular-nums; }
+  dialog.tl::backdrop { background: rgba(0, 0, 0, .7); }
+  .tl-in { padding: max(14px, env(safe-area-inset-top)) 16px 24px; display: flex; flex-direction: column; gap: 12px; }
+  .tl-head { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0;
+    background: var(--bg); padding: 4px 0 8px; z-index: 1; }
+  .tl-head h2 { margin: 0; font-size: 20px; font-weight: 800; font-stretch: 120%; }
+  .tl-head small { display: block; font-size: 12px; font-weight: 500; color: var(--dim); font-stretch: 100%; }
+  .tl-close, .tl-save { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--rule-hi); background: var(--raised);
+    color: var(--text); font: 600 13px var(--font); }
+  .tl-card { background: var(--card); border: 1px solid var(--rule); border-radius: 18px; padding: 12px 14px; }
+  .tl-card h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--dim); }
+  .tl-grid { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; font-size: 14px; }
+  .tl-grid dt { color: var(--dim); } .tl-grid dd { margin: 0; text-align: right; font-weight: 600; }
+  .tl-motor { display: grid; grid-template-columns: 44px 1fr 100px; align-items: center; gap: 10px; font-size: 14px; margin: 6px 0; }
+  .tl-motor span:first-child { color: var(--dim); } .tl-motor span:last-child { text-align: right; font-weight: 600; }
+  .tl-track { position: relative; height: 10px; border-radius: 5px; background: var(--raised); overflow: hidden; }
+  .tl-track::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--rule-hi); }
+  .tl-fill { position: absolute; top: 0; bottom: 0; background: var(--text); border-radius: 5px; }
+  .tl-bits { display: flex; gap: 6px; } .tl-bits i { width: 22px; height: 16px; border-radius: 4px; background: var(--raised);
+    font: 600 11px/16px var(--font); font-style: normal; text-align: center; color: var(--dim); }
+  .tl-bits i.on { background: var(--text); color: var(--bg); }
+  .tl-note { font-size: 13px; color: var(--dim); margin: 0; }
+  .tl-log { margin: 0; max-height: 220px; overflow: auto; font: 12px/1.5 ui-monospace, Menlo, monospace; color: var(--dim);
+    white-space: pre-wrap; word-break: break-all; }
+  .tl-log b { color: var(--text); font-weight: 500; }
+  .tl-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; }
   .delay { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px 10px 16px;
     border-radius: 999px; background: var(--card); border: 1px solid var(--rule); font-size: 14px; }
   .delay span small { display: block; font-size: 12px; color: var(--dim); }
@@ -207,7 +238,7 @@
 <main>
   <header>
     <h1 id="missionName">ROVER1</h1>
-    <div class="clock" id="clock">00:00:00</div>
+    <span class="right"><button type="button" class="telem-btn" id="telemBtn" aria-haspopup="dialog">Telemetry</button><span class="clock" id="clock">00:00:00</span></span>
   </header>
   <div class="bar">
     <span class="link"><span class="dot" id="dot"></span><span id="connText">Not connected</span></span>
@@ -309,6 +340,35 @@
   <p class="versions" id="versions">Page 1.0.0</p>
 </main>
 
+<dialog class="tl" id="telem" aria-labelledby="tlTitle">
+  <div class="tl-in">
+    <div class="tl-head">
+      <h2 id="tlTitle">Telemetry<small id="tlSub">Not connected</small></h2>
+      <button type="button" class="tl-close" id="tlClose">Close</button>
+    </div>
+    <section class="tl-card"><h3>Link</h3><dl class="tl-grid" id="tlLink"></dl></section>
+    <section class="tl-card"><h3>Rover board</h3><dl class="tl-grid" id="tlBoard"></dl></section>
+    <section class="tl-card"><h3>Distance sensor</h3><dl class="tl-grid" id="tlSensor"></dl></section>
+    <section class="tl-card"><h3>Motors</h3>
+      <div class="tl-motor"><span>Left</span><div class="tl-track"><div class="tl-fill" id="tlFillL"></div></div><span id="tlPwmL">–</span></div>
+      <div class="tl-motor"><span>Right</span><div class="tl-track"><div class="tl-fill" id="tlFillR"></div></div><span id="tlPwmR">–</span></div>
+      <p class="tl-note">Motor power from −255 (full reverse) to 255 (full forward), with the estimated wheel speed.</p>
+    </section>
+    <section class="tl-card"><h3>Line tracker</h3>
+      <dl class="tl-grid"><dt>Left, middle, right</dt><dd><span class="tl-bits" id="tlBits"><i>L</i><i>M</i><i>R</i></span></dd></dl>
+      <p class="tl-note">Raw readings from the three downward sensors (1 = signal).</p>
+    </section>
+    <section class="tl-card"><h3>Helper and model</h3><dl class="tl-grid" id="tlHelper"></dl></section>
+    <section class="tl-card"><h3>Not measured on this hardware</h3>
+      <p class="tl-note">Battery voltage, motor current, board temperature and Bluetooth signal strength. The boards have no sensors for the first three, and browsers do not expose the last.</p>
+    </section>
+    <section class="tl-card"><h3>Data log</h3>
+      <pre class="tl-log" id="tlLog">Nothing received yet.</pre>
+      <div class="tl-actions"><span class="tl-note" id="tlCount">0 lines</span><button type="button" class="tl-save" id="tlSave">Save log (CSV)</button></div>
+    </section>
+  </div>
+</dialog>
+
 <script src="garden_art.js"></script>
 <script>
 const SERVICE = 0xffe0, NOTIFY = 0xffe1, WRITE = 0xffe2;
@@ -358,7 +418,7 @@ function plot(zone, cm) {
               dot.style.fill = COLOR[t]; }
 }
 
-const PAGE_VERSION = "1.0.2";   // semantic versioning; firmware and helper versions are read at runtime
+const PAGE_VERSION = "1.1.0";   // semantic versioning; firmware and helper versions are read at runtime
 const VER = { page: PAGE_VERSION, fw: null, helper: null };
 function showVersions() {
   $("versions").textContent = [`Page ${VER.page}`, VER.fw && `Rover firmware ${VER.fw}`, VER.helper && `Helper ${VER.helper}`].filter(Boolean).join(", ");
@@ -646,6 +706,7 @@ function setConnected(on) {
   $("connText").textContent = on ? "Linked over Bluetooth" : (wantConnected ? "Reconnecting" : "Not connected");
   $("clock").classList.toggle("live", on);
   if (on && !missionStart) missionStart = Date.now();
+  if (on && typeof telem !== "undefined") telem.connected();
   if (!on) $("linkAge").textContent = wantConnected ? "Link lost" : "Mission time";
   $("connect").style.display = on ? "none" : "";
   $("scope").classList.toggle("linked", on);
@@ -729,7 +790,7 @@ function handleChunk(chunk) {
   let i;
   while ((i = buf.indexOf("\n")) >= 0) {
     const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
-    if (line) onLine(line);
+    if (line) { telem.rx(line); onLine(line); }
   }
 }
 
@@ -743,6 +804,7 @@ function sendNow(text) {
   queue = queue.then(async () => {
     if (!writer) return;
     const data = new TextEncoder().encode(text + "\n");
+    telem.tx(text, data.length);
     for (let i = 0; i < data.length; i += 20) await writer.writeValueWithoutResponse(data.slice(i, i + 20));
   }).catch(e => setMsg("Send failed: " + e.message, true));
   return queue;
@@ -958,6 +1020,77 @@ setConnected(false);
   $("diag").textContent = `Check: ${browser}, secure=${window.isSecureContext}, bluetooth API=${!!navigator.bluetooth}, adapter=${avail}`;
 })();
 loadMissions();
+
+// ---- Telemetry: everything the boards report, plus link statistics; log can be saved as CSV ----
+const telem = (() => {
+  const log = [], MAX = 5000, rxTimes = [];
+  let rxLines = 0, rxBytes = 0, txCmds = 0, txBytes = 0, connAt = 0, last = {}, scanAt = 0, nearest = null;
+  const fmt = n => n == null ? "–" : n;
+  const ago = t => !t ? "–" : (Date.now() - t < 1000 ? "now" : Math.round((Date.now() - t) / 1000) + " s ago");
+  const wheel = p => Math.round(Math.sign(p) * Math.max(0, Math.abs(p) - 40) * 0.4);
+  function rx(line) {
+    const now = Date.now();
+    rxLines++; rxBytes += line.length + 1;
+    log.push([now, "in", line]); if (log.length > MAX) log.shift();
+    const m = line.match(/^(EXPLORE|FOLLOW|PAUSED|MANUAL)\b/);
+    if (m && line.includes("ahead=")) {
+      rxTimes.push(now); while (rxTimes.length && now - rxTimes[0] > 5000) rxTimes.shift();
+      const v = k => { const x = (line.match(new RegExp(k + "=(-?\\d+)")) || [])[1]; return x == null ? null : +x; };
+      const pw = line.match(/pwm=(-?\d+),(-?\d+)/), fl = line.match(/floor=([01])([01])([01])/);
+      last = { mode: m[1], left: v("left"), ahead: v("ahead"), right: v("right"), speed: v("speed"),
+        pwm: pw ? [+pw[1], +pw[2]] : null, floor: fl ? [fl[1], fl[2], fl[3]] : null,
+        event: (line.split("last:")[1] || "").trim(), at: now };
+    }
+    if (line.startsWith("SCAN ")) {
+      scanAt = now; nearest = null;
+      for (const p of line.slice(5).trim().split(/\s+/)) { const [a, d] = p.split(":").map(Number); if (d < 300 && (!nearest || d < nearest[1])) nearest = [a, d]; }
+    }
+  }
+  function tx(text, bytes) { txCmds++; txBytes += bytes; log.push([Date.now(), "out", text]); if (log.length > MAX) log.shift(); }
+  const rows = (id, pairs) => { $(id).innerHTML = pairs.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join(""); };
+  const cm = x => x == null ? "–" : x >= 300 ? "far" : x + " cm";
+  function motor(side, p) {
+    const f = $("tlFill" + side), t = $("tlPwm" + side);
+    if (p == null) { f.style.width = "0"; t.textContent = "–"; return; }
+    const w = Math.min(50, Math.abs(p) / 255 * 50);
+    f.style.left = (p >= 0 ? 50 : 50 - w) + "%"; f.style.width = w + "%";
+    t.textContent = `${p} (${wheel(p)} cm/s)`;
+  }
+  function render() {
+    const live = !!writer;
+    $("tlSub").textContent = !live ? "Not connected" : last.at && Date.now() - last.at < 2000 ? "Live, updating 4 times a second" : "Waiting for data";
+    rows("tlLink", [["State", live ? "Linked over Bluetooth" : "Not connected"],
+      ["Status rate", (rxTimes.length / 5).toFixed(1) + " per s"], ["Last status", ago(last.at)],
+      ["Linked for", connAt && live ? Math.round((Date.now() - connAt) / 1000) + " s" : "–"],
+      ["Lines received", rxLines + ` (${(rxBytes / 1024).toFixed(1)} KB)`], ["Commands sent", txCmds + ` (${(txBytes / 1024).toFixed(1)} KB)`]]);
+    rows("tlBoard", [["Firmware", fmt(VER.fw)], ["Mode", last.mode ? (MODE_LABEL[last.mode] || last.mode) : "–"],
+      ["Last event", last.event ? (EVENT_LABEL[last.event] || last.event) : "–"], ["Top speed setting", fmt(last.speed)],
+      ["Stop distance", stopCm + " cm"], ["Drive step", moveMs + " ms"], ["Turn step", turnMs + " ms"]]);
+    rows("tlSensor", [["Left", cm(last.left)], ["Ahead", cm(last.ahead)], ["Right", cm(last.right)],
+      ["Nearest in last sweep", nearest ? `${nearest[1]} cm at ${nearest[0]}°` : "–"], ["Last sweep", ago(scanAt)]]);
+    motor("L", last.pwm && last.pwm[0]); motor("R", last.pwm && last.pwm[1]);
+    $("tlBits").querySelectorAll("i").forEach((b, i) => { b.classList.toggle("on", !!last.floor && last.floor[i] === "1"); b.textContent = last.floor ? last.floor[i] : "LMR"[i]; });
+    rows("tlHelper", [["Page", VER.page], ["Helper", fmt(VER.helper)], ["Model", "Local, output checked"]]);
+    const t0 = log.length ? log[0][0] : 0, esc = x => x.replace(/[&<]/g, c => c === "&" ? "&amp;" : "&lt;");
+    const shown = log.filter(e => e[2] !== "hb");
+    $("tlLog").innerHTML = shown.length ? shown.slice(-40).reverse().map(([t, d, l]) =>
+      `${((t - t0) / 1000).toFixed(2).padStart(7)} ${d === "out" ? "<b>&gt; " + esc(l) + "</b>" : esc(l)}`).join("\n") : "Nothing received yet.";
+    $("tlCount").textContent = `${log.length} line${log.length === 1 ? "" : "s"} kept (heartbeats hidden here, saved in the file)`;
+  }
+  function save() {
+    const csv = "time_iso,direction,line\n" + log.map(([t, d, l]) => `${new Date(t).toISOString()},${d},"${l.replace(/"/g, '""')}"`).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = `rover1-telemetry-${new Date().toISOString().slice(0, 19).replace(/:/g, "")}.csv`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  let timer = null;
+  $("telemBtn").addEventListener("click", () => { render(); $("telem").showModal(); timer = setInterval(render, 250); });
+  $("telem").addEventListener("close", () => { clearInterval(timer); $("telemBtn").focus(); });
+  $("tlClose").addEventListener("click", () => $("telem").close());
+  $("tlSave").addEventListener("click", save);
+  return { rx, tx, connected() { connAt = Date.now(); } };
+})();
 </script>
 </body>
 </html>

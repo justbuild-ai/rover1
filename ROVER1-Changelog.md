@@ -3,6 +3,14 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## Page 1.1.0 (2026-12-05)
+
+- Telemetry button next to the mission clock opens a live telemetry panel (updates 4 times a second): link
+  statistics, rover board (firmware, mode, last event, settings), distance sensor, motor power with estimated wheel
+  speed, line tracker, helper and model. It lists what this hardware cannot measure.
+- Data log of every line received and command sent, saved on the phone as CSV.
+- No firmware change: everything shown comes from the existing status, scan and settings replies.
+
 ## Page 1.0.2 (2026-12-05)
 
 - Distance readings show their unit (cm). Firmware 1.0.1 and helper 1.0.0 unchanged.
