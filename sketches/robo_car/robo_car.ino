@@ -32,6 +32,7 @@ struct Settings {
   int turnbias;   // ms added to RIGHT turn steps (negative = shorter) so left and right steps match
   int watchdog;   // s without hearing anything before the car stops itself (0 = off)
 };
+#define FW_VERSION "1.0.0"   // firmware release (semantic versioning); MAGIC below is the settings layout
 const byte MAGIC = 0x5F;  // 0x5F: added watchdog (2026-12-05)
 // Defaults include the tuning done on 2026-12-04 (speed 130, stop 32 ...)
 const Settings DEFAULTS = {MAGIC, 130, 90, 100, 60, 32, 55, 20, 180, 300,
@@ -248,7 +249,9 @@ void handleCommand(char* cmd) {
   if (!name) return;
 
   if (!strcmp(name, "help")) {
-    Serial.println(F("go | follow | pause | fwd back left right | scan | hb | faster slower | status | watch | show | <setting> <value> | defaults"));
+    Serial.println(F("go | follow | pause | fwd back left right | scan | hb | faster slower | status | watch [off] | show | version | <setting> <value> | defaults"));
+  } else if (!strcmp(name, "version")) {
+    Serial.print(F("FW ")); Serial.println(F(FW_VERSION));
   } else if (!strcmp(name, "show")) {
     for (int i = 0; i < N_FIELDS; i++) {
       Serial.print(fields[i].name); Serial.print(F("=")); Serial.println(*fields[i].ptr);
@@ -274,7 +277,8 @@ void handleCommand(char* cmd) {
     saveSettings();
     Serial.print(F("OK speed = ")); Serial.println(cfg.speed);
   } else if (!strcmp(name, "watch")) {
-    watching = !watching; Serial.println(watching ? F("OK watch on") : F("OK watch off"));
+    watching = !(val && !strcmp(val, "off"));   // "watch" = on (every client sends it), "watch off" = off
+    Serial.println(watching ? F("OK watch on") : F("OK watch off"));
   } else if (!strcmp(name, "defaults")) {
     cfg = DEFAULTS; saveSettings(); setupRadar(); resetStuck();
     Serial.println(F("OK settings back to defaults"));
@@ -449,6 +453,7 @@ void setup() {
   pinMode(LINE_L, INPUT); pinMode(LINE_M, INPUT); pinMode(LINE_R, INPUT);
   pinMode(LED_BUILTIN, OUTPUT);
   Serial.begin(9600);
+  Serial.print(F("FW ")); Serial.println(F(FW_VERSION));
   loadSettings();
   setupRadar();
   neck.attach(SERVO_PIN);

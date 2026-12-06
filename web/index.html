@@ -65,6 +65,7 @@
   .views button[aria-pressed="true"] { background: var(--rule-hi); color: var(--text); }
   body:not([data-delay]) #delayRow { display: none; }
   #missions[hidden] { display: none; }
+  .versions { margin: 18px 0 6px; text-align: center; font-size: 11px; color: var(--dim); }
   #missions { margin: 0 0 12px; }
   .scope[data-view="surface"] svg { display: none; }
   .scope[data-view="radar"] .surface { display: none; }
@@ -304,6 +305,7 @@
 
   <div class="msg" id="msg"></div>
   <div class="msg" id="diag"></div>
+  <p class="versions" id="versions">Page 1.0.0</p>
 </main>
 
 <script src="garden_art.js"></script>
@@ -354,6 +356,11 @@ function plot(zone, cm) {
               dot.style.fill = COLOR[t]; }
 }
 
+const PAGE_VERSION = "1.0.0";   // semantic versioning; firmware and helper versions are read at runtime
+const VER = { page: PAGE_VERSION, fw: null, helper: null };
+function showVersions() {
+  $("versions").textContent = [`Page ${VER.page}`, VER.fw && `Rover firmware ${VER.fw}`, VER.helper && `Helper ${VER.helper}`].filter(Boolean).join(", ");
+}
 let MISSIONS = { rover1: { name: "ROVER1", label: "Garden", dir: "garden", rock: "obstacle", n: 6, look: "garden", art: "garden" } };
 
 // ---- Surface view: a simulated drive (garden, or other scenery) built from real telemetry ----
@@ -660,6 +667,9 @@ function onLine(line) {
     return;
   }
   if (line.startsWith("OK watch off")) { send("watch"); return; }   // "watch" toggles: if a previous client left it on, we just turned it off
+  const fw = line.match(/^FW (\S+)/);
+  if (fw) { VER.fw = fw[1]; showVersions(); return; }
+  if (/^\? unknown: version/.test(line)) { VER.fw = "before 1.0.0"; showVersions(); return; }
   const stepOk = line.match(/^OK step (forward|back|left|right)/);
   if (stepOk) { sim.step(stepOk[1]); return; }
   const set = line.match(/^(?:OK )?(stop|move|turnms|turn) = (\d+)/);
@@ -746,6 +756,7 @@ async function attach() {
   await send("move");      // step lengths, so plans wait the right time between steps
   await send("turnms");
   await send("turn");      // turn speed, to estimate how fast the car spins while exploring
+  await send("version");   // firmware release, shown at the bottom of the page
   await send("watch");     // car streams its status twice a second
 }
 
@@ -922,11 +933,11 @@ $("planCancel").addEventListener("click", () => { if (run && run.loop) send("pau
 (async () => {
   try {
     const h = await (await fetch("/ask/health")).json();
-    modelOk = !!h.ok;
+    modelOk = !!h.ok; if (h.version) { VER.helper = h.version; showVersions(); }
   } catch (e) {}
   $("ask").classList.toggle("off", !modelOk);
   $("askNote").textContent = modelOk ? "Try “explore for 20 seconds, then stop” or “turn around”."
-    : "Plain-English commands need the Mac Mini awake and online. The buttons always work.";
+    : "Plain-English commands need the computer running the offline model to be awake. The buttons always work.";
 })();
 
 // Heartbeat: the car stops itself if it hears nothing for `watchdog` seconds (link-loss fault protection)

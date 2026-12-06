@@ -8,6 +8,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import robo_llm
 
+VERSION = "1.0.0"   # helper release (semantic versioning)
+
 class NoCache(SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cache-Control", "no-store, max-age=0")
@@ -28,9 +30,9 @@ class NoCache(SimpleHTTPRequestHandler):
             url = robo_llm.OLLAMA.replace("/api/chat", "/api/tags")
             with urllib.request.urlopen(url, timeout=3) as r:
                 names = [m["name"] for m in json.load(r)["models"]]
-            self.reply(200, {"ok": robo_llm.MODEL in names, "model": robo_llm.MODEL})
+            self.reply(200, {"ok": robo_llm.MODEL in names, "model": robo_llm.MODEL, "version": VERSION})
         except Exception:
-            self.reply(200, {"ok": False, "model": robo_llm.MODEL})
+            self.reply(200, {"ok": False, "model": robo_llm.MODEL, "version": VERSION})
 
     def do_POST(self):
         if self.path == "/act":
