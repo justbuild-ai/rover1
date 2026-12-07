@@ -8,7 +8,7 @@
 | Revision | F |
 | Date | 2026-12-06 |
 | Status | Released for v1.5.0, pending owner sign-off |
-| Applies to | Rover firmware 1.2.1 (settings layout `0x5F`), phone page 1.7.1, helper 1.7.2, camera page 0.7.0 |
+| Applies to | Rover firmware 1.2.1 (settings layout `0x5F`), phone page 1.7.1, helper 1.8.0, camera page 0.8.0 |
 | Prepared by | S. Puscau, with Claude (AI-assisted) |
 | Approved by | Pending |
 
@@ -297,7 +297,7 @@ angle changed by 5 cm or more while at least three angles see something, or when
 | `GET /ask/health` | – | `{"ok": bool, "model": text, "version": text}` |
 | `POST /ask` | `{"text": text}`, ≤ 2000 bytes | `{"commands": [text], "reply": text, "ms": int}`; commands are whitelisted IF-L commands plus `wait N` |
 | `POST /act` | `{"goal": text, "scan": {angle: cm}, "in_path": int, "history": [text, ≤ 10]}`, ≤ 4000 bytes | `{"action": "fwd"\|"back"\|"left"\|"right"\|"done", "why": text, "obs": object, "camera": [object] or "off", "ms": int}`, plus `"found": label` or `"veto": true` when those apply (10.4). `fwd` becomes `done` when `in_path` ≤ 25 cm |
-| `POST /see` (IF-C) | `{"image": JPEG base64, optional data: prefix}`, ≤ 1.5 MB | `{"ahead": text, "clear": bool, "suggest": "fwd"\|"left"\|"right"\|"back"\|"none", "why": text, "ms": int, "objects": [{"label", "conf", "box": [x1, y1, x2, y2] as 0–1 of the picture}], "yolo_ms": int or null}`. `suggest` is never `fwd` when `clear` is false |
+| `POST /see` (IF-C) | `{"image": JPEG base64, optional data: prefix}`, ≤ 1.5 MB | `{"ahead": text, "clear": bool, "suggest": "fwd"\|"left"\|"right"\|"back"\|"none", "why": text, "ms": int, "objects": [{"label", "conf", "box": [x1, y1, x2, y2] as 0–1 of the picture}], "yolo_ms": int or null}`. `suggest` is never `fwd` when `clear` is false. The detector answers at once (about 0.3 s); `ahead`, `clear`, `suggest` and `why` come from the model, which runs in the background at most every 3 s and is used only while its picture is under 5 s old (otherwise `clear` is null) |
 | `POST /frame` (IF-C) | `{"image": "data:image/jpeg;base64,…"}` | `{"ok": bool}`. Newest frame for the Cam view, kept in memory only and replaced by the next |
 | `GET /frame/latest` | – | `{"image": text or null, "age_ms": int or null, "see": last /see answer with its time}` |
 | `GET /frame/analysed` | – | `{"image": text or null, "see": last /see answer}`: the exact picture that answer came from (memory only), so its boxes can be drawn where they belong |
@@ -339,7 +339,7 @@ environment document).
 | Veto | An object at ≥ 60% confidence whose box centre is within 0.3–0.7 of the width and whose bottom is below 0.65 of the height; boxes ≥ 0.85 of the width (floor surfaces) and the Goal's own target are skipped. The model's `clear: false` vetoes only when the detector names nothing ahead (centre in the band, a box covering the centre line, or the goal's target anywhere in view) | A forward step in Plan mode is not sent and the plan stops; in Goal mode `fwd` becomes `done` with the reason. Never steers. Manual buttons and STOP are not affected |
 | Fails open | – | No fresh answer = no veto. The firmware's 15 cm refusal and the helper's 25 cm block remain the primary protection |
 | Goal waits for a new picture | ≤ 7 s | Each `/act` waits for a camera answer that arrived after the request, so no step is chosen from a picture taken before the last move |
-| Search | Target not in view | The helper turns the whole rover left, about 45° per step, up to 8 steps (a full circle), then drives forward to a new spot if the sensor reads more than 60 cm. The camera is fixed to the chassis, not on the sensor servo, so the sensor sweep does not move it (systems engineering notes, section 6) |
+| Search | Target not in view | The helper turns the whole rover left, about 45° per step, up to 8 steps (a full circle), then drives forward to a new spot if the sensor reads 45 cm or more. The camera is fixed to the chassis, not on the sensor servo, so the sensor sweep does not move it (systems engineering notes, section 6) |
 | Steering | Target in view | Ahead = box centre in the middle band, or a box that covers the picture's centre line (a close, wide target). Off to one side: turn toward it; a half turn (`"small": true`, the page stops the turn at about 45% of `turnms`, about 20°) when the box centre is within 0.2–0.8, because a full 45° turn is most of the camera's view and would swing the target to the other side. Straight ahead with more than 40 cm clear: forward. Decided by the helper; the model is not asked during a find |
 | Target | Detector label or common word in the goal ("find me" = person, "sofa" = couch) | The model gets each object's label, side (left under 0.35 of the width, right over 0.65, otherwise ahead) and size (box height, 0–1) |
 | Hand-over | Target seen straight ahead in the last 20 s, now out of view | The camera loses objects up close (systems engineering notes, camera measurements), so the helper drives `fwd` on the sensor alone; the 25 cm block and the firmware still apply |

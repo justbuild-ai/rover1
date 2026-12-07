@@ -245,7 +245,7 @@ def act(goal, scan, in_path=None, history=(), model=MODEL, camera=None):
                 return {"action": "left", "why": f"Looking for the {target}: turning the rover to look around "
                         f"(turn {n + 1} of {SEARCH_TURNS}).", "obs": obs, "camera": view, "ms": 0}
             _search_turns[target] = 0   # a full circle without it: move to a new spot if there is room
-            if obs["in_path"] > 60:
+            if obs["in_path"] >= 45:
                 return {"action": "fwd", "why": f"No {target} after a full circle; moving to a new spot to look again.",
                         "obs": obs, "camera": view, "ms": 0}
     user = json.dumps({"goal": str(goal)[:200], "sensor": obs, "camera": view, "last_steps": hist})
@@ -308,9 +308,11 @@ def where(box):
     return "left" if cx < 0.35 else "right" if cx > 0.65 else "ahead"
 MAX_IMAGE_B64 = 1_500_000      # about 1.1 MB of JPEG; the page sends ~30-60 KB
 
-def see(image_b64, model=MODEL):
-    """image_b64: JPEG as base64 (no data: prefix). Returns what the model sees; suggestions are not executed."""
-    objects, yolo_ms = detect(image_b64)
+def see(image_b64, model=MODEL, objects=None, yolo_ms=None):
+    """image_b64: JPEG as base64 (no data: prefix). Returns what the model sees; suggestions are not executed.
+    objects: detector results already in hand (the helper runs the detector first and this in the background)."""
+    if objects is None:
+        objects, yolo_ms = detect(image_b64)
     found = ", ".join(f"{o['label']} {where(o['box'])} ({int(o['conf'] * 100)}%)" for o in objects) or "none"
     body = {"model": model, "stream": False, "format": "json", "think": False,
             "options": {"temperature": 0}, "keep_alive": "30m",

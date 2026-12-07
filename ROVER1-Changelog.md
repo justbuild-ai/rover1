@@ -3,6 +3,11 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## Helper 1.8.0, Eye page 0.8.0: faster find (2026-12-07)
+- "Find the dog" took about 4.5 s per step, mostly waiting for the model's 2 s description of each picture. The detector (about 0.1 s) now answers each picture at once; the model runs in the background at most every 3 s and its "not clear" flag is used only while its picture is under 5 s old. Measured: 0.3 s per picture instead of 2.2 s.
+- Camera page looks every 1 s by default (1, 2 or 4 s).
+- After a full search circle the rover moves to a new spot with 45 cm or more of room (was more than 60 cm, which kept it spinning at 60 cm).
+
 ## Helper 1.7.2: the target no longer triggers the model's veto (2026-12-07)
 - Second find run: search (4 turns), plant spotted, two forward steps from 201 cm to 60 cm, then a false veto: the model said "plant directly ahead, not clear" and the plant's box (0.00 to 0.58) sat just outside the centre band, so the flag counted. Now a box covering the centre line, or the goal's target anywhere in view, explains the model's flag (ISS-020 follow-up).
 

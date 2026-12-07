@@ -116,7 +116,7 @@ step. The planning constants derived from these numbers are in the EICD, appendi
 
 | Item | Result |
 |---|---|
-| Model answer per picture (Gemma, with the picture) | 1.7–2.1 s |
+| Model answer per picture (Gemma, with the picture) | 1.7–2.2 s; since helper 1.8.0 it runs in the background, and each picture is answered by the detector in about 0.3 s |
 | Detector per picture (Mac mini M4) | YOLO26 nano 22 ms at 480 px; YOLO26 medium 33 ms at 640 px (80–90 ms including transfer) |
 | Detector at floor level, 25% cut-off (98 pictures) | Chair named in a third of pictures with a chair in view, plus frequent wrong labels: train 25, cup 21, potted plant 18, suitcase 11 |
 | Same, 45% cut-off (315 pictures) | Wrong labels mostly gone (cup 0, potted plant 1, suitcase 1), but "motorcycle" 37 and "train" 15 remained: the rover's own chassis at the bottom of the picture. Those labels are now ignored |

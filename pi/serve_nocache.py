@@ -7,16 +7,30 @@
   GET  /frame/analysed -> {"image", "see"}: the exact picture the last answer came from, so its boxes line up
   GET  /camera/veto -> {"veto", "why", "age_ms"}: camera veto on forward steps (Plan and Goal modes)
 The helper only suggests whitelisted commands (robo_llm.py); the phone runs them over Bluetooth."""
-import base64, json, sys, time, urllib.request
+import base64, json, sys, threading, time, urllib.request
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import robo_llm
 
-VERSION = "1.7.2"   # helper release (semantic versioning)
+VERSION = "1.8.0"   # helper release (semantic versioning)
 
 LOG_MAX_BYTES = 300_000   # camera test log (text only) never grows past about 300 KB
-LATEST = {"image": None, "t": 0.0, "see": None, "see_t": 0.0, "see_image": None}   # newest camera frame and answer, memory only
+LATEST = {"image": None, "t": 0.0, "see": None, "see_t": 0.0, "see_image": None}
+# The detector answers each picture at once (~0.1 s); the model's description and "not clear" flag (~2 s) run in
+# the background at most every MODEL_EVERY_S and are reused while fresh, so the model no longer paces the camera.
+MODEL_EVERY_S = 3
+MODEL_MAX_AGE_S = 5   # a model answer older than this (by when its picture was taken) is not used, e.g. after a turn
+MODEL = {"busy": False, "t": 0.0, "r": None}   # t = when the picture behind r was taken
+
+def model_in_background(img, objects, yolo_ms, t_pic):
+    try:
+        r = robo_llm.see(img, objects=objects, yolo_ms=yolo_ms)
+        MODEL["r"], MODEL["t"] = r, t_pic
+    except Exception:
+        pass
+    finally:
+        MODEL["busy"] = False   # newest camera frame and answer, memory only
 
 # Camera veto: blocks a forward step in Plan and Goal modes. It only ever stops, never steers.
 # Fails open: with no fresh camera answer there is no veto, because the ultrasonic sensor and the firmware's
@@ -156,7 +170,15 @@ class NoCache(SimpleHTTPRequestHandler):
             img = str(json.loads(self.rfile.read(n)).get("image", ""))
             img = img.split(",", 1)[1] if img.startswith("data:") else img
             base64.b64decode(img[:64] + "=" * (-len(img[:64]) % 4), validate=True)   # quick sanity check
-            r = robo_llm.see(img)
+            objects, yolo_ms = robo_llm.detect(img)
+            t_pic = time.time()
+            if not MODEL["busy"] and t_pic - MODEL["t"] >= MODEL_EVERY_S:
+                MODEL["busy"] = True
+                threading.Thread(target=model_in_background, args=(img, objects, yolo_ms, t_pic), daemon=True).start()
+            m = MODEL["r"] if MODEL["r"] and t_pic - MODEL["t"] < MODEL_MAX_AGE_S else None
+            r = {"ahead": m["ahead"] if m else ("Objects: " + ", ".join(o["label"] for o in objects) if objects else "Looking"),
+                 "clear": m["clear"] if m else None, "suggest": m["suggest"] if m else "none",
+                 "why": m["why"] if m else "", "ms": m["ms"] if m else 0, "objects": objects, "yolo_ms": yolo_ms}
             LATEST["see"], LATEST["see_t"] = dict(r, t=time.strftime("%H:%M:%S")), time.time()
             LATEST["see_image"] = "data:image/jpeg;base64," + img   # memory only, replaced by the next picture
             self.reply(200, r)

@@ -57,14 +57,14 @@
     <h1>Tap Start to turn on the camera</h1>
     <p>Pictures go to the offline model on the home network. Nothing is sent to the rover. While running, tap the
       picture to show the buttons.</p>
-    <small>ROVER1 Eye 0.7.0 · see only: suggestions are shown, never driven</small>
+    <small>ROVER1 Eye 0.8.0 · see only: suggestions are shown, never driven</small>
   </div>
   <div class="controls" id="controls">
     <button id="flip" aria-label="Switch camera"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"
       stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.2-2"/>
       <path d="M15 13a3 3 0 0 1-5.2 2"/><path d="M14 9v2h-2"/><path d="M10 17v-2h2"/></svg></button>
     <button id="toggle">Start</button>
-    <button id="every" aria-label="Time between pictures">2 s</button>
+    <button id="every" aria-label="Time between pictures">1 s</button>
   </div>
 </div>
 <canvas id="canvas" width="640" height="480" style="display:none"></canvas>
@@ -75,9 +75,9 @@
   var ctx = canvas.getContext('2d');
   var el = function (id) { return document.getElementById(id); };
   var running = false, timer = null, sent = 0, stream = null, hideTimer = null;
-  var facing = 'environment', every = 2000, lastSecs = '';
+  var facing = 'environment', every = 1000, lastSecs = '';
   try { facing = localStorage.getItem('eyeFacing') || 'environment'; } catch (e) {}
-  try { every = parseInt(localStorage.getItem('eyeEvery'), 10) || 2000; } catch (e) {}
+  try { every = parseInt(localStorage.getItem('eyeEvery'), 10) || 1000; } catch (e) {}
   function flipLabel() { el('flip').setAttribute('aria-label', facing === 'user' ? 'Front camera, tap for back' : 'Back camera, tap for front'); }
   function everyLabel() { el('every').textContent = (every / 1000) + ' s'; }
 
@@ -235,7 +235,7 @@
   el('toggle').onclick = function (e) { e.stopPropagation(); if (running) { stop(); } else { start(); } };
   el('every').onclick = function (e) {
     e.stopPropagation();
-    every = every === 2000 ? 4000 : (every === 4000 ? 8000 : 2000);
+    every = every === 1000 ? 2000 : (every === 2000 ? 4000 : 1000);
     try { localStorage.setItem('eyeEvery', String(every)); } catch (err) {}
     everyLabel(); showControls();
   };

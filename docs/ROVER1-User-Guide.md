@@ -152,8 +152,8 @@ An old Android phone fixed to the rover can act as its eye. It has its own batte
 
 1. On that phone, open `http://<pi-ip>:8088/eye.html` in Chrome and allow the camera.
 2. Tap **Start**. The page goes full screen and the buttons hide after 5 s; tap the picture to bring them back.
-   The camera button switches lenses, and the **2 s** button cycles how often it looks (2, 4 or 8 s). Both are
-   remembered. Keep 2 s while driving.
+   The camera button switches lenses, and the **1 s** button cycles how often it looks (1, 2 or 4 s). Both are
+   remembered. Keep 1 s while driving.
 3. The line at the top shows what is ahead and the move the model would make (red when blocked), with the
    picture count and answer time. The small framed picture in the corner is the one the model last analysed,
    with yellow boxes around the objects it recognised; the big picture stays live.
