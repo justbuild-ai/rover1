@@ -247,6 +247,42 @@
   @media (prefers-reduced-motion: reduce) {
     .sweep { animation: none !important; } .blip, .modes::before, button, .switch::after { transition: none; }
   }
+
+  /* ---- Desktop: full mission-ops console (wide screens). The phone layout above is unchanged. ----
+     Camera large on the left with Sim and Radar beside it (all live at once), Plan/Goal with a tall step log on
+     the right, drive deck under the views, telemetry docked as a fixed side panel. Keyboard: arrows step,
+     Space or Esc = STOP. */
+  @media (min-width: 1180px) {
+    main { max-width: none; margin: 0 360px 0 0; padding: 14px 24px 18px; display: grid; align-items: start;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(380px, 30%); gap: 14px 18px;
+      grid-template-areas:
+        "head  head  head    head"
+        "bar   bar   bar     bar"
+        "mis   mis   delay   delay"
+        "scope scope scope   ask"
+        "state state connect ask"
+        "modes drive speed   ask"
+        "msg   diag  ver     ask"; }
+    main > header { grid-area: head; } main > .bar { grid-area: bar; margin: 0; } #missions { grid-area: mis; margin: 0; }
+    #delayRow { grid-area: delay; } .scope { grid-area: scope; } .state { grid-area: state; align-self: center; }
+    .connect { grid-area: connect; } .ask { grid-area: ask; align-self: stretch; display: flex; flex-direction: column; }
+    .modes { grid-area: modes; align-self: center; } .drive { grid-area: drive; margin: -46px 0; }
+    .drive .pad { transform: scale(.7); }
+    .speed { grid-area: speed; align-self: center; } #msg { grid-area: msg; } #diag { grid-area: diag; }
+    .versions { grid-area: ver; margin: 0; align-self: center; }
+    .ask .log { max-height: none; flex: 1 1 0; min-height: 220px; align-content: start; grid-auto-rows: max-content; }
+    .scope { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 12px;
+      grid-template-areas: "cam surf" "cam radar" "read look"; }
+    .scope .views { display: none; }
+    .scope[data-view] .cam { grid-area: cam; display: block; height: auto; min-height: 380px; }
+    .scope[data-view] .surface { grid-area: surf; display: block; }
+    .scope[data-view] .surface canvas { height: 190px; }
+    .scope[data-view] > svg { grid-area: radar; display: block; align-self: center; }
+    .scope .readout { grid-area: read; margin: 0; } .scope .look { grid-area: look; margin: 0; align-self: stretch; }
+    dialog.tl[open]:not(:modal) { position: fixed; inset: 0 0 0 auto; width: 360px; max-width: none; height: 100vh;
+      max-height: none; margin: 0; z-index: 2; border-left: 1px solid var(--rule); }
+    dialog.tl:not(:modal) .tl-close, .telem-btn { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -441,7 +477,7 @@ function plot(zone, cm) {
               dot.style.fill = COLOR[t]; }
 }
 
-const PAGE_VERSION = "1.7.1";   // semantic versioning; firmware and helper versions are read at runtime
+const PAGE_VERSION = "1.8.0";   // semantic versioning; firmware and helper versions are read at runtime
 const VER = { page: PAGE_VERSION, fw: null, helper: null };
 function showVersions() {
   $("versions").textContent = [`Page ${VER.page}`, VER.fw && `Rover firmware ${VER.fw}`, VER.helper && `Helper ${VER.helper}`].filter(Boolean).join(", ");
@@ -707,10 +743,18 @@ document.querySelectorAll(".scope .views button").forEach(b => b.addEventListene
 }));
 { const v = localStorage.getItem("robo-view"); if (v === "radar" || v === "cam") document.querySelector(`.scope .views [data-view="${v}"]`).click(); }
 
+const DESKTOP = matchMedia("(min-width: 1180px)");   // wide screens get the full mission-ops layout
+// Desktop keyboard: arrows step, Space or Esc = STOP (not while typing in the plain-English box)
+document.addEventListener("keydown", e => {
+  if (!DESKTOP.matches || e.target.closest("input, textarea, dialog:modal")) return;
+  const cmd = { ArrowUp: "fwd", ArrowDown: "back", ArrowLeft: "left", ArrowRight: "right", " ": "pause", Escape: "pause" }[e.key];
+  if (!cmd) return;
+  e.preventDefault(); document.querySelector(`.pad [data-cmd="${cmd}"]`).click();
+});
 // Cam view: newest frame from the camera phone (via the Pi), with the detector's labeled boxes
 async function pollCam() {
   setTimeout(pollCam, 700);
-  if ($("scope").dataset.view !== "cam" || document.hidden) return;
+  if (($("scope").dataset.view !== "cam" && !DESKTOP.matches) || document.hidden) return;
   try {
     const r = await (await fetch("/frame/latest", { cache: "no-store" })).json();
     const tag = $("camTag");
@@ -1184,6 +1228,12 @@ const telem = (() => {
   $("telemBtn").addEventListener("click", () => { render(); $("telem").showModal(); timer = setInterval(render, 250); });
   $("telem").addEventListener("close", () => { clearInterval(timer); $("telemBtn").focus(); });
   $("tlClose").addEventListener("click", () => $("telem").close());
+  function dockTelemetry() {   // desktop: telemetry stays open as a side panel (not a pop-up)
+    const d = $("telem");
+    if (DESKTOP.matches && !d.open) { render(); d.show(); clearInterval(timer); timer = setInterval(render, 250); }
+    else if (!DESKTOP.matches && d.open && !d.matches(":modal")) d.close();
+  }
+  DESKTOP.addEventListener("change", dockTelemetry); dockTelemetry();
   $("tlSave").addEventListener("click", save);
   $("tlReset").addEventListener("click", () => {     // two taps: the first arms it for 3 s
     const b = $("tlReset");

@@ -3,6 +3,9 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## Page 1.8.0: desktop mission console (2026-12-07)
+- On screens 1180 px or wider: camera large with Sim and Radar beside it (all live at once), Plan/Goal with a tall step list, drive deck under the views, Telemetry docked as a side panel. Arrow keys step; Space or Esc = STOP. The phone layout is unchanged.
+
 ## Helper 1.8.0, Eye page 0.8.0: faster find (2026-12-07)
 - "Find the dog" took about 4.5 s per step, mostly waiting for the model's 2 s description of each picture. The detector (about 0.1 s) now answers each picture at once; the model runs in the background at most every 3 s and its "not clear" flag is used only while its picture is under 5 s old. Measured: 0.3 s per picture instead of 2.2 s.
 - Camera page looks every 1 s by default (1, 2 or 4 s).

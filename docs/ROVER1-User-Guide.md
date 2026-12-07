@@ -146,6 +146,15 @@ object when it sees it, finishes the last 3 ft on the distance sensor and stops 
 leads with the move, with what the sensor and camera saw underneath. The step list scrolls on its own, and
 while a plan or goal runs its **Stop** button (red) stops the rover.
 
+### Desktop (wide screens)
+
+On a computer screen at least 1180 px wide (Chrome on a Mac or PC with Bluetooth), the same page becomes a full
+mission console: the camera large on the left with Sim and Radar beside it (all live at once), Plan/Goal with a
+tall step list on the right, the drive pad, modes and speed under the views, and Telemetry always open as a side
+panel. Keyboard: **arrow keys** step, **Space** or **Esc** = STOP (not while typing in the box). Chrome on the
+computer needs the same "Insecure origins treated as secure" flag for the Pi's address. Only one device can be
+connected to the rover at a time, so disconnect the phone first.
+
 ### Camera (optional)
 
 An old Android phone fixed to the rover can act as its eye. It has its own battery and no wires to the rover.
