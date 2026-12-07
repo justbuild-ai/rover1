@@ -13,7 +13,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import robo_llm
 
-VERSION = "1.8.0"   # helper release (semantic versioning)
+VERSION = "1.9.0"   # helper release (semantic versioning)
 
 LOG_MAX_BYTES = 300_000   # camera test log (text only) never grows past about 300 KB
 LATEST = {"image": None, "t": 0.0, "see": None, "see_t": 0.0, "see_image": None}
@@ -134,7 +134,11 @@ class NoCache(SimpleHTTPRequestHandler):
                              [str(h)[:60] for h in (d.get("history") or [])][:10], camera=camera)
             if r.get("action") == "fwd":
                 v, why, _ = camera_veto(robo_llm.target_of(d["goal"]))
-                if v:
+                if v and r.get("roam"):   # roaming has no destination: steer around it instead of ending
+                    o = r.get("obs") or {}
+                    side = "left" if max(o.get("left", 0), o.get("front_left", 0)) >= max(o.get("right", 0), o.get("front_right", 0)) else "right"
+                    r.update(action=side, why=f"Camera sees something in the way ({why}); turning {side} to roam on.")
+                elif v:
                     r.update(action="done", why=f"Camera veto: {why}.", veto=True)
             try:   # decisions go in the same capped text log, so a run can be scored afterwards
                 with open("see_log.jsonl", "a") as f:

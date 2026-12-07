@@ -179,6 +179,7 @@ SEARCH_TURNS = 8      # 8 turns of about 45 degrees = one full circle
 # SG90 and the sensor bracket). The sensor's sweep does not move the camera, so to look around for a target the
 # whole rover turns. A camera small enough to ride on the servo would remove this.
 _search_turns = {}    # target label -> turns made since it was last seen
+ROAM_CM = 60          # after the look around: roam forward while the sensor reads at least this
 
 def target_of(goal):
     """The object a 'find' goal names, as a detector label, or None."""
@@ -208,6 +209,9 @@ def act(goal, scan, in_path=None, history=(), model=MODEL, camera=None):
     if not target and re.search(r"\b(find|look for|search|where)\b", str(goal).lower()):
         return {"action": "done", "why": "Find what? Name something the camera knows, for example: find a person, "
                 "find the dog, find a plant, find a chair.", "obs": obs, "camera": view, "ms": 0}
+    if target and camera is None:   # a find can't be steered blind (and the model would guess)
+        return {"action": "done", "why": "No fresh camera picture in 7 s, so the find stopped. Check the camera "
+                "phone is on and showing pictures.", "obs": obs, "camera": view, "ms": 0}
     if target and isinstance(view, list):   # "found it" and the close approach are decided here, not by the model
         # Ahead = box centre in the middle band, or a wide box (a close target) that covers the picture's centre line.
         mine = [o for o in (camera or []) if o["label"] == target]
@@ -216,7 +220,7 @@ def act(goal, scan, in_path=None, history=(), model=MODEL, camera=None):
         if not hist:   # a new goal starts its own search
             _search_turns.pop(target, None)
         if in_view:
-            _search_turns[target] = 0
+            _search_turns[target] = 0   # lost again later: one fresh look around
         if ahead_now:
             _seen_ahead[target] = time.time()
         recent = time.time() - _seen_ahead.get(target, 0) < HANDOVER_S
@@ -238,16 +242,21 @@ def act(goal, scan, in_path=None, history=(), model=MODEL, camera=None):
         if ahead_now and obs["in_path"] > 40:   # straight ahead and the sensor agrees there is room
             return {"action": "fwd", "why": f"The {target} is straight ahead; driving toward it ({obs['in_path']} cm "
                     "clear).", "obs": obs, "camera": view, "ms": 0}
-        if not in_view:   # search: turn the whole rover, because the camera does not sweep with the sensor
+        if not in_view:   # search: one look around, then roam
+            # One full circle first (the camera does not sweep with the sensor). Then roam: drive while the sensor
+            # reads 60 cm or more, the camera checking every step; at an obstacle turn to the more open side.
+            # (Before 2026-12-07 it circled again after every single step: 20 steps went ~90% to turning.)
             n = _search_turns.get(target, 0)
             if n < SEARCH_TURNS:
                 _search_turns[target] = n + 1
                 return {"action": "left", "why": f"Looking for the {target}: turning the rover to look around "
                         f"(turn {n + 1} of {SEARCH_TURNS}).", "obs": obs, "camera": view, "ms": 0}
-            _search_turns[target] = 0   # a full circle without it: move to a new spot if there is room
-            if obs["in_path"] >= 45:
-                return {"action": "fwd", "why": f"No {target} after a full circle; moving to a new spot to look again.",
-                        "obs": obs, "camera": view, "ms": 0}
+            if obs["in_path"] >= ROAM_CM:
+                return {"action": "fwd", "roam": True, "why": f"No {target} in view; roaming forward to look "
+                        f"({obs['in_path']} cm clear).", "obs": obs, "camera": view, "ms": 0}
+            side = "left" if max(obs["left"], obs["front_left"]) >= max(obs["right"], obs["front_right"]) else "right"
+            return {"action": side, "why": f"No {target} in view; blocked at {obs['in_path']} cm, turning {side} "
+                    "where it is more open.", "obs": obs, "camera": view, "ms": 0}
     user = json.dumps({"goal": str(goal)[:200], "sensor": obs, "camera": view, "last_steps": hist})
     body = {"model": model, "stream": False, "format": "json", "think": False,
             "options": {"temperature": 0}, "keep_alive": "30m",

@@ -3,6 +3,9 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## Helper 1.9.0: find roams instead of spinning (2026-12-07)
+- A find circled the room (8 turns), drove one step, then circled again, so about 90% of a 20-step run was turning (ISS-022). Now it circles once, then roams forward while the sensor reads 60 cm or more and turns toward the more open side only at an obstacle. A camera veto while roaming turns instead of ending the run. With no fresh camera picture a find stops and says so, instead of letting the model guess. No page or firmware change.
+
 ## Page 1.8.0: desktop mission console (2026-12-07)
 - On screens 1180 px or wider: camera large with Sim and Radar beside it (all live at once), Plan/Goal with a tall step list, drive deck under the views, Telemetry docked as a side panel. Arrow keys step; Space or Esc = STOP. The phone layout is unchanged.
 

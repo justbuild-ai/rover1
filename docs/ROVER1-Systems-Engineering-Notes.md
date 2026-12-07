@@ -132,7 +132,7 @@ step. The planning constants derived from these numbers are in the EICD, appendi
 |---|---|---|---|
 | Open-loop motors | Distances ±20%, position drift | Calibration; estimate labelled as such | Encoders or visual odometry |
 | Ultrasonic sensor | Misses thin or low objects | Forward refusal, slow speeds; camera veto | Depth estimation from the camera, bumpers |
-| Camera fixed to the chassis, not on the sensor servo | The ultrasonic sweep does not move the camera; looking around means turning the whole rover (8 turns for a full circle, about 5 s each) | Find turns the rover deterministically (EICD, section 10.4) | A camera small enough for the SG90 servo and sensor bracket (the camera phone is far too big and heavy), so camera and sensor look the same way |
+| Camera fixed to the chassis, not on the sensor servo | The ultrasonic sweep does not move the camera; looking around means turning the whole rover (8 turns for a full circle, about 5 s each, so a find circles once and then roams) | Find turns the rover deterministically (EICD, section 10.4) | A camera small enough for the SG90 servo and sensor bracket (the camera phone is far too big and heavy), so camera and sensor look the same way |
 | Object detector at floor height | Misses furniture, invents labels (trained on eye-level photos) | Confidence cut-offs, ignored labels, veto-only authority | Training on pictures taken from the rover |
 | Bluetooth range ~10 m, one client | Operator must stay close | Watchdog stops the rover on loss | On-board computer with Wi-Fi |
 | Model errors | Wrong or unsafe plans | Whitelist, clamps, firmware reflexes, visible plan | Evaluation set of requests |
