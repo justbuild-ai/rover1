@@ -13,7 +13,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import robo_llm
 
-VERSION = "1.7.0"   # helper release (semantic versioning)
+VERSION = "1.7.1"   # helper release (semantic versioning)
 
 LOG_MAX_BYTES = 300_000   # camera test log (text only) never grows past about 300 KB
 LATEST = {"image": None, "t": 0.0, "see": None, "see_t": 0.0, "see_image": None}   # newest camera frame and answer, memory only
@@ -121,6 +121,13 @@ class NoCache(SimpleHTTPRequestHandler):
                 v, why, _ = camera_veto(robo_llm.target_of(d["goal"]))
                 if v:
                     r.update(action="done", why=f"Camera veto: {why}.", veto=True)
+            try:   # decisions go in the same capped text log, so a run can be scored afterwards
+                with open("see_log.jsonl", "a") as f:
+                    f.write(json.dumps({"t": time.strftime("%m-%d %H:%M:%S"), "act": r.get("action"),
+                                        "small": r.get("small", False), "why": str(r.get("why", ""))[:120],
+                                        "goal": str(d["goal"])[:60], "in_path": (r.get("obs") or {}).get("in_path")}) + "\n")
+            except OSError:
+                pass
             self.reply(200, r)
         except Exception:
             self.reply(200, {"action": "done", "why": "The offline model didn't answer, so the rover stops."})

@@ -209,7 +209,9 @@ def act(goal, scan, in_path=None, history=(), model=MODEL, camera=None):
         return {"action": "done", "why": "Find what? Name something the camera knows, for example: find a person, "
                 "find the dog, find a plant, find a chair.", "obs": obs, "camera": view, "ms": 0}
     if target and isinstance(view, list):   # "found it" and the close approach are decided here, not by the model
-        ahead_now = any(v["label"] == target and v["where"] == "ahead" for v in view)
+        # Ahead = box centre in the middle band, or a wide box (a close target) that covers the picture's centre line.
+        mine = [o for o in (camera or []) if o["label"] == target]
+        ahead_now = any(where(o["box"]) == "ahead" or o["box"][0] < 0.5 < o["box"][2] for o in mine)
         in_view = any(v["label"] == target for v in view)
         if not hist:   # a new goal starts its own search
             _search_turns.pop(target, None)
@@ -226,9 +228,13 @@ def act(goal, scan, in_path=None, history=(), model=MODEL, camera=None):
             return {"action": "fwd", "why": f"The {target} was straight ahead; now too close for the camera, "
                     f"closing in on the sensor ({obs['in_path']} cm).", "obs": obs, "camera": view, "ms": 0}
         if in_view and not ahead_now:   # seen off to one side: turn toward it
-            side = next(v["where"] for v in view if v["label"] == target)
-            return {"action": side, "why": f"The {target} is to the {side}; turning to face it.",
-                    "obs": obs, "camera": view, "ms": 0}
+            # A full turn (~45 deg) is most of the camera's ~60 deg view, so a target near the middle would swing to
+            # the other side (seen 2026-12-07: left-right ping-pong). Near the middle: a half turn ("small").
+            cx = (mine[0]["box"][0] + mine[0]["box"][2]) / 2
+            side = "left" if cx < 0.5 else "right"
+            small = 0.2 <= cx <= 0.8
+            return {"action": side, "small": small, "why": f"The {target} is to the {side}; "
+                    f"{'nudging' if small else 'turning'} to face it.", "obs": obs, "camera": view, "ms": 0}
         if ahead_now and obs["in_path"] > 40:   # straight ahead and the sensor agrees there is room
             return {"action": "fwd", "why": f"The {target} is straight ahead; driving toward it ({obs['in_path']} cm "
                     "clear).", "obs": obs, "camera": view, "ms": 0}

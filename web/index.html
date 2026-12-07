@@ -441,7 +441,7 @@ function plot(zone, cm) {
               dot.style.fill = COLOR[t]; }
 }
 
-const PAGE_VERSION = "1.7.0";   // semantic versioning; firmware and helper versions are read at runtime
+const PAGE_VERSION = "1.7.1";   // semantic versioning; firmware and helper versions are read at runtime
 const VER = { page: PAGE_VERSION, fw: null, helper: null };
 function showVersions() {
   $("versions").textContent = [`Page ${VER.page}`, VER.fw && `Rover firmware ${VER.fw}`, VER.helper && `Helper ${VER.helper}`].filter(Boolean).join(", ");
@@ -1039,9 +1039,16 @@ async function runLoop(goal) {
     const sees = [o.in_path != null ? `Sensor: ${o.in_path >= 300 ? "clear" : o.in_path + " cm"}` : "", cam].filter(Boolean).join(" · ");
     logRow(n, `<b>${ACTION_LABEL[res.action] || esc(res.action)}</b> ${esc(res.why || "")}${sees ? `<small class="sees">${esc(sees)}</small>` : ""}`, res.action === "done");
     if (res.action === "done") break;
-    await send(res.action);
-    history.push(`${res.action} (ahead ${o.in_path})`);
-    await pause(res.action === "fwd" || res.action === "back" ? moveMs + 350 : turnMs + 350, r);
+    if (res.small && (res.action === "left" || res.action === "right")) {
+      // Half turn: the rover's turn is a fixed ~45 deg, so stop it about halfway (~20 deg)
+      await send(res.action); await pause(Math.round(turnMs * 0.45), r); await send("pause");
+      history.push(`small ${res.action} (ahead ${o.in_path})`);
+      await pause(450, r);
+    } else {
+      await send(res.action);
+      history.push(`${res.action} (ahead ${o.in_path})`);
+      await pause(res.action === "fwd" || res.action === "back" ? moveMs + 350 : turnMs + 350, r);
+    }
   }
   if (!r.cancelled) { $("askNote").textContent = "Loop finished."; run = null; }
   refreshPlanButtons();

@@ -3,6 +3,10 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## Page 1.7.1, helper 1.7.1: no more left-right ping-pong (2026-12-07)
+- A target whose box covers the centre of the picture counts as straight ahead; a target near the middle gets a half turn (the page stops the turn about halfway), because a full 45-degree turn swung the plant from one side of the camera's view to the other (ISS-021). No firmware change.
+- Each Goal decision is written to the capped text log, so runs can be scored afterwards.
+
 ## Page 1.7.0, helper 1.7.0: clearer page, find steers in code (2026-12-07)
 - Page: the Plan/Goal box sits right under the view card, so the camera and the steps are on one screen. New steps scroll inside the step list instead of jumping the page. Each step leads with the move; sensor and camera details on a small second line. While a plan or goal runs, Cancel becomes a red Stop that also stops the rover. Smaller drive pad; the browser check line shows only when something is wrong.
 - Find: search, steering and approach are decided by the helper, not the model (in a test the model turned right toward a dog on the left). The whole rover turns 45 degrees per step to look around, up to a full circle, then moves to a new spot, because the camera is fixed to the chassis and does not sweep with the sensor.
