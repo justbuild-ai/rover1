@@ -158,7 +158,8 @@
   .modes button.active { color: var(--bg); }
 
   /* Drive pad: four round step buttons around a big round STOP */
-  .drive { display: flex; justify-content: center; }
+  .drive { display: flex; justify-content: center; margin: -22px 0; }
+  .drive .pad { transform: scale(.84); }
   .pad { position: relative; width: 272px; height: 272px; border-radius: 50%; background: var(--card);
     border: 1px solid var(--rule); }
   .pad button { position: absolute; width: 66px; height: 66px; border-radius: 50%; background: var(--raised);
@@ -206,6 +207,7 @@
   .plan-actions button { flex: 1; padding: 13px; border-radius: 999px; font-weight: 700; font-size: 15px; }
   .run { background: var(--text); color: var(--bg); }
   .cancel { background: var(--raised); border: 1px solid var(--rule); }
+  .cancel.halt { background: var(--hostile); border-color: var(--hostile); color: #fff; }
   .auto { display: flex; align-items: center; justify-content: space-between; margin: 12px 6px 2px;
     font-size: 13px; color: var(--dim); }
   .switch { position: relative; width: 44px; height: 26px; border-radius: 999px; background: var(--raised);
@@ -225,11 +227,14 @@
   .kind button small { display: block; font-size: 11px; font-weight: 500; color: var(--faint); }
   .kind button[aria-pressed="true"] small { color: var(--dim); }
   .kind button[aria-pressed="true"] { color: var(--text); }
-  .log { list-style: none; margin: 10px 2px 0; padding: 0; display: grid; gap: 6px; }
+  .log { list-style: none; margin: 10px 2px 0; padding: 0; display: grid; gap: 6px;
+         max-height: 190px; overflow-y: auto; overscroll-behavior: contain; }
+  .log:empty { display: none; }
   .log:empty { display: none; }
   .log li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: baseline; padding: 9px 12px;
     border-radius: 16px; background: var(--raised); font-size: 13px; color: var(--dim); }
   .log li b { color: var(--text); font-weight: 600; }
+  .log li .sees { display: block; margin-top: 2px; color: var(--faint); font-size: 12px; }
   .log li .n { color: var(--faint); font-size: 12px; }
   .log li.end { color: var(--text); }
   .ask[data-kind="loop"] .auto { display: none; }
@@ -238,7 +243,7 @@
   .msg.err { color: var(--hostile); }
   #diag { font-size: 11px; color: var(--faint); }
 
-  @media (max-width: 360px) { .pad { transform: scale(.88); margin: -16px 0; } }
+  @media (max-width: 360px) { .drive .pad { transform: scale(.76); } .drive { margin: -32px 0; } }
   @media (prefers-reduced-motion: reduce) {
     .sweep { animation: none !important; } .blip, .modes::before, button, .switch::after { transition: none; }
   }
@@ -307,6 +312,26 @@
 
   <button class="connect" id="connect">Connect to rover</button>
 
+  <section class="ask off" id="ask">
+    <div class="kind" id="kind" data-kind="plan" role="group" aria-label="How the model drives">
+      <button type="button" data-kind="plan" aria-pressed="true">Plan<small>Open loop</small></button>
+      <button type="button" data-kind="loop" aria-pressed="false">Goal<small>Closed loop</small></button>
+    </div>
+    <form id="askForm" autocomplete="off">
+      <input id="askText" enterkeyhint="send" placeholder="Tell the rover what to do" aria-label="Tell the rover what to do">
+      <button class="send" id="askSend" aria-label="Ask"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+    </form>
+    <p class="note" id="askNote">Checking the Mac Mini's offline model…</p>
+    <div class="plan" id="plan"></div>
+    <ol class="log" id="log"></ol>
+    <div class="plan-actions" id="planActions" hidden>
+      <button class="cancel" id="planCancel" type="button">Cancel</button>
+      <button class="run" id="planRun" type="button">Run</button>
+    </div>
+    <div class="auto"><span>Run plans right away</span>
+      <button class="switch" id="autoRun" role="switch" aria-checked="false" aria-label="Run plans right away" type="button"></button></div>
+  </section>
+
   <div class="modes" id="modes" data-active="">
     <button data-cmd="go" data-mode="EXPLORE">Explore</button>
     <button data-cmd="follow" data-mode="FOLLOW">Follow me</button>
@@ -328,25 +353,6 @@
     <button data-cmd="faster" aria-label="Faster">+</button>
   </div>
 
-  <section class="ask off" id="ask">
-    <div class="kind" id="kind" data-kind="plan" role="group" aria-label="How the model drives">
-      <button type="button" data-kind="plan" aria-pressed="true">Plan<small>Open loop</small></button>
-      <button type="button" data-kind="loop" aria-pressed="false">Goal<small>Closed loop</small></button>
-    </div>
-    <form id="askForm" autocomplete="off">
-      <input id="askText" enterkeyhint="send" placeholder="Tell the rover what to do" aria-label="Tell the rover what to do">
-      <button class="send" id="askSend" aria-label="Ask"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
-    </form>
-    <p class="note" id="askNote">Checking the Mac Mini's offline model…</p>
-    <div class="plan" id="plan"></div>
-    <ol class="log" id="log"></ol>
-    <div class="plan-actions" id="planActions" hidden>
-      <button class="cancel" id="planCancel" type="button">Cancel</button>
-      <button class="run" id="planRun" type="button">Run</button>
-    </div>
-    <div class="auto"><span>Run plans right away</span>
-      <button class="switch" id="autoRun" role="switch" aria-checked="false" aria-label="Run plans right away" type="button"></button></div>
-  </section>
 
   <div class="msg" id="msg"></div>
   <div class="msg" id="diag"></div>
@@ -435,7 +441,7 @@ function plot(zone, cm) {
               dot.style.fill = COLOR[t]; }
 }
 
-const PAGE_VERSION = "1.6.0";   // semantic versioning; firmware and helper versions are read at runtime
+const PAGE_VERSION = "1.7.0";   // semantic versioning; firmware and helper versions are read at runtime
 const VER = { page: PAGE_VERSION, fw: null, helper: null };
 function showVersions() {
   $("versions").textContent = [`Page ${VER.page}`, VER.fw && `Rover firmware ${VER.fw}`, VER.helper && `Helper ${VER.helper}`].filter(Boolean).join(", ");
@@ -945,6 +951,8 @@ function refreshPlanButtons() {
   const looping = run && run.loop;
   $("planActions").hidden = !plan.length && !looping;
   $("planRun").hidden = !!looping;
+  $("planCancel").textContent = run ? "Stop" : "Cancel";
+  $("planCancel").classList.toggle("halt", !!run);
   $("planRun").disabled = !writer || !!run;
   $("planRun").textContent = run ? "Running" : writer ? "Run" : "Connect first";
 }
@@ -995,7 +1003,7 @@ const ACTION_LABEL = { fwd: "Forward", back: "Back", left: "Left", right: "Right
 function logRow(n, html, end = false) {
   const li = document.createElement("li"); if (end) li.className = "end";
   li.innerHTML = `<span class="n">${n}</span><span>${html}</span>`; $("log").append(li);
-  li.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  const log = $("log"); log.scrollTop = log.scrollHeight;   // scroll the list only, never the page
 }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function scanOnce(r) {
@@ -1026,9 +1034,10 @@ async function runLoop(goal) {
     if (!res) res = { action: "done", why: "Couldn't reach the Pi after 3 tries (phone Wi-Fi?)." };
     if (r.cancelled) break;
     const o = res.obs || {};
-    const cam = Array.isArray(res.camera) ? (res.camera.length ? `camera: ${res.camera.map(c => `${c.label} ${c.where}`).join(", ")}, ` : "camera: nothing known, ") : "";
-    const sees = (o.in_path != null ? `Ahead ${o.in_path >= 300 ? "clear" : o.in_path + " cm"}, ` : "") + cam;
-    logRow(n, `${esc(sees)}<b>${ACTION_LABEL[res.action] || esc(res.action)}</b>: ${esc(res.why || "")}`, res.action === "done");
+    // Move first, then the reason; what the sensor and camera saw goes on a small second line.
+    const cam = Array.isArray(res.camera) ? (res.camera.length ? `Camera: ${res.camera.map(c => `${c.label} ${c.where}`).join(", ")}` : "Camera: nothing it knows") : "";
+    const sees = [o.in_path != null ? `Sensor: ${o.in_path >= 300 ? "clear" : o.in_path + " cm"}` : "", cam].filter(Boolean).join(" · ");
+    logRow(n, `<b>${ACTION_LABEL[res.action] || esc(res.action)}</b> ${esc(res.why || "")}${sees ? `<small class="sees">${esc(sees)}</small>` : ""}`, res.action === "done");
     if (res.action === "done") break;
     await send(res.action);
     history.push(`${res.action} (ahead ${o.in_path})`);
@@ -1062,7 +1071,7 @@ $("askForm").addEventListener("submit", async e => {
   $("askSend").classList.remove("busy");
 });
 $("planRun").addEventListener("click", runPlan);
-$("planCancel").addEventListener("click", () => { if (run && run.loop) send("pause"); cancelPlan(); plan = []; drawPlan(); $("askNote").textContent = ""; refreshPlanButtons(); });
+$("planCancel").addEventListener("click", () => { if (run) send("pause"); cancelPlan(); plan = []; drawPlan(); $("askNote").textContent = ""; refreshPlanButtons(); });
 
 (async () => {
   try {
@@ -1085,7 +1094,8 @@ setConnected(false);
     : /Chrome\/(\d+)/.test(ua) ? "Chrome " + ua.match(/Chrome\/(\d+)/)[1] : "other browser";
   let avail = "n/a";
   try { if (navigator.bluetooth) avail = (await navigator.bluetooth.getAvailability()) ? "yes" : "no"; } catch (e) { avail = "error"; }
-  $("diag").textContent = `Check: ${browser}, secure=${window.isSecureContext}, bluetooth API=${!!navigator.bluetooth}, adapter=${avail}`;
+  const ok = window.isSecureContext && !!navigator.bluetooth && avail === "yes";
+  if (!ok) $("diag").textContent = `Check: ${browser}, secure=${window.isSecureContext}, bluetooth API=${!!navigator.bluetooth}, adapter=${avail}`;
 })();
 loadMissions();
 

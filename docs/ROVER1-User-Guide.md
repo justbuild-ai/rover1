@@ -141,7 +141,10 @@ Nothing goes to the internet. It answers in about 2 seconds with a plan, shown a
 The rover repeats three things, up to 20 times: looks around (sensor sweep), lets the model pick one move,
 does that move. Each decision appears as a numbered line with the model's reason. STOP or Cancel ends it.
 With the camera running, a goal can name something to find, for example "find a person" or "find the dog":
-each line then also shows what the camera sees, and the rover stops with "Found the person straight ahead".
+the rover turns on the spot to look around (the camera is fixed, so the whole rover turns), heads for the
+object when it sees it, finishes the last 3 ft on the distance sensor and stops with "Found the …". Each line
+leads with the move, with what the sensor and camera saw underneath. The step list scrolls on its own, and
+while a plan or goal runs its **Stop** button (red) stops the rover.
 
 ### Camera (optional)
 

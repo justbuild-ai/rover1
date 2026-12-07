@@ -3,6 +3,10 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## Page 1.7.0, helper 1.7.0: clearer page, find steers in code (2026-12-07)
+- Page: the Plan/Goal box sits right under the view card, so the camera and the steps are on one screen. New steps scroll inside the step list instead of jumping the page. Each step leads with the move; sensor and camera details on a small second line. While a plan or goal runs, Cancel becomes a red Stop that also stops the rover. Smaller drive pad; the browser check line shows only when something is wrong.
+- Find: search, steering and approach are decided by the helper, not the model (in a test the model turned right toward a dog on the left). The whole rover turns 45 degrees per step to look around, up to a full circle, then moves to a new spot, because the camera is fixed to the chassis and does not sweep with the sensor.
+
 ## Helper 1.6.2: camera leads, sensor finishes (2026-12-07)
 - Calibration with the raised camera: a large plant is recognised at 3 ft but not at 1 ft 6 in or 1 ft. Box size could not judge distance (a tall plant fills the picture from 3 ft).
 - Find now hands over: once the target was straight ahead in the last 20 s and drops out of view, the rover keeps going on the ultrasonic sensor and counts it found at 45 cm. The box-size rule is removed.

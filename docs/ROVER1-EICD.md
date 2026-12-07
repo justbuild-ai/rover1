@@ -8,7 +8,7 @@
 | Revision | F |
 | Date | 2026-12-06 |
 | Status | Released for v1.5.0, pending owner sign-off |
-| Applies to | Rover firmware 1.2.1 (settings layout `0x5F`), phone page 1.6.0, helper 1.6.2, camera page 0.7.0 |
+| Applies to | Rover firmware 1.2.1 (settings layout `0x5F`), phone page 1.7.0, helper 1.7.0, camera page 0.7.0 |
 | Prepared by | S. Puscau, with Claude (AI-assisted) |
 | Approved by | Pending |
 
@@ -339,6 +339,8 @@ environment document).
 | Veto | An object at ≥ 60% confidence whose box centre is within 0.3–0.7 of the width and whose bottom is below 0.65 of the height; boxes ≥ 0.85 of the width (floor surfaces) and the Goal's own target are skipped. The model's `clear: false` vetoes only when the detector names nothing in that centre band | A forward step in Plan mode is not sent and the plan stops; in Goal mode `fwd` becomes `done` with the reason. Never steers. Manual buttons and STOP are not affected |
 | Fails open | – | No fresh answer = no veto. The firmware's 15 cm refusal and the helper's 25 cm block remain the primary protection |
 | Goal waits for a new picture | ≤ 7 s | Each `/act` waits for a camera answer that arrived after the request, so no step is chosen from a picture taken before the last move |
+| Search | Target not in view | The helper turns the whole rover left, about 45° per step, up to 8 steps (a full circle), then drives forward to a new spot if the sensor reads more than 60 cm. The camera is fixed to the chassis, not on the sensor servo, so the sensor sweep does not move it (systems engineering notes, section 6) |
+| Steering | Target in view | Off to one side: turn toward it. Straight ahead with more than 40 cm clear: forward. Decided by the helper; the model is not asked during a find |
 | Target | Detector label or common word in the goal ("find me" = person, "sofa" = couch) | The model gets each object's label, side (left under 0.35 of the width, right over 0.65, otherwise ahead) and size (box height, 0–1) |
 | Hand-over | Target seen straight ahead in the last 20 s, now out of view | The camera loses objects up close (systems engineering notes, camera measurements), so the helper drives `fwd` on the sensor alone; the 25 cm block and the firmware still apply |
 | Found | Target straight ahead (seen now, or in hand-over) and `in_path` ≤ 45 cm | Decided by the helper, not the model: returns `done` with `"found"`. Box size is not used: tall objects fill the picture from about 3 ft |

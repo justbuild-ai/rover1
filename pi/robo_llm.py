@@ -174,6 +174,11 @@ HANDOVER_S = 20       # target seen straight ahead this recently, then gone: too
 # picture), not at 1 ft 6 in or 1 ft (mostly pot, few leaves). Box size can't judge distance: tall things fill the
 # picture from 3 ft. So the camera leads to about 3 ft and the ultrasonic sensor finishes the approach.
 _seen_ahead = {}      # target label -> time it was last seen straight ahead
+SEARCH_TURNS = 8      # 8 turns of about 45 degrees = one full circle
+# The camera is fixed to the chassis, not on the sensor's servo (the camera phone is far too big and heavy for the
+# SG90 and the sensor bracket). The sensor's sweep does not move the camera, so to look around for a target the
+# whole rover turns. A camera small enough to ride on the servo would remove this.
+_search_turns = {}    # target label -> turns made since it was last seen
 
 def target_of(goal):
     """The object a 'find' goal names, as a detector label, or None."""
@@ -206,6 +211,10 @@ def act(goal, scan, in_path=None, history=(), model=MODEL, camera=None):
     if target and isinstance(view, list):   # "found it" and the close approach are decided here, not by the model
         ahead_now = any(v["label"] == target and v["where"] == "ahead" for v in view)
         in_view = any(v["label"] == target for v in view)
+        if not hist:   # a new goal starts its own search
+            _search_turns.pop(target, None)
+        if in_view:
+            _search_turns[target] = 0
         if ahead_now:
             _seen_ahead[target] = time.time()
         recent = time.time() - _seen_ahead.get(target, 0) < HANDOVER_S
@@ -216,6 +225,23 @@ def act(goal, scan, in_path=None, history=(), model=MODEL, camera=None):
             _seen_ahead[target] = time.time()   # keep the hand-over going while the sensor closes in
             return {"action": "fwd", "why": f"The {target} was straight ahead; now too close for the camera, "
                     f"closing in on the sensor ({obs['in_path']} cm).", "obs": obs, "camera": view, "ms": 0}
+        if in_view and not ahead_now:   # seen off to one side: turn toward it
+            side = next(v["where"] for v in view if v["label"] == target)
+            return {"action": side, "why": f"The {target} is to the {side}; turning to face it.",
+                    "obs": obs, "camera": view, "ms": 0}
+        if ahead_now and obs["in_path"] > 40:   # straight ahead and the sensor agrees there is room
+            return {"action": "fwd", "why": f"The {target} is straight ahead; driving toward it ({obs['in_path']} cm "
+                    "clear).", "obs": obs, "camera": view, "ms": 0}
+        if not in_view:   # search: turn the whole rover, because the camera does not sweep with the sensor
+            n = _search_turns.get(target, 0)
+            if n < SEARCH_TURNS:
+                _search_turns[target] = n + 1
+                return {"action": "left", "why": f"Looking for the {target}: turning the rover to look around "
+                        f"(turn {n + 1} of {SEARCH_TURNS}).", "obs": obs, "camera": view, "ms": 0}
+            _search_turns[target] = 0   # a full circle without it: move to a new spot if there is room
+            if obs["in_path"] > 60:
+                return {"action": "fwd", "why": f"No {target} after a full circle; moving to a new spot to look again.",
+                        "obs": obs, "camera": view, "ms": 0}
     user = json.dumps({"goal": str(goal)[:200], "sensor": obs, "camera": view, "last_steps": hist})
     body = {"model": model, "stream": False, "format": "json", "think": False,
             "options": {"temperature": 0}, "keep_alive": "30m",
