@@ -3,6 +3,9 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## Helper 1.7.2: the target no longer triggers the model's veto (2026-12-07)
+- Second find run: search (4 turns), plant spotted, two forward steps from 201 cm to 60 cm, then a false veto: the model said "plant directly ahead, not clear" and the plant's box (0.00 to 0.58) sat just outside the centre band, so the flag counted. Now a box covering the centre line, or the goal's target anywhere in view, explains the model's flag (ISS-020 follow-up).
+
 ## Page 1.7.1, helper 1.7.1: no more left-right ping-pong (2026-12-07)
 - A target whose box covers the centre of the picture counts as straight ahead; a target near the middle gets a half turn (the page stops the turn about halfway), because a full 45-degree turn swung the plant from one side of the camera's view to the other (ISS-021). No firmware change.
 - Each Goal decision is written to the capped text log, so runs can be scored afterwards.

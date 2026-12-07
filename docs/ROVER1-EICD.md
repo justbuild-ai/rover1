@@ -8,7 +8,7 @@
 | Revision | F |
 | Date | 2026-12-06 |
 | Status | Released for v1.5.0, pending owner sign-off |
-| Applies to | Rover firmware 1.2.1 (settings layout `0x5F`), phone page 1.7.1, helper 1.7.1, camera page 0.7.0 |
+| Applies to | Rover firmware 1.2.1 (settings layout `0x5F`), phone page 1.7.1, helper 1.7.2, camera page 0.7.0 |
 | Prepared by | S. Puscau, with Claude (AI-assisted) |
 | Approved by | Pending |
 
@@ -336,7 +336,7 @@ environment document).
 | Rule | Value | Behaviour |
 |---|---|---|
 | Fresh answer | ≤ 8 s old | Older or missing camera answers are ignored: no veto, no finding |
-| Veto | An object at ≥ 60% confidence whose box centre is within 0.3–0.7 of the width and whose bottom is below 0.65 of the height; boxes ≥ 0.85 of the width (floor surfaces) and the Goal's own target are skipped. The model's `clear: false` vetoes only when the detector names nothing in that centre band | A forward step in Plan mode is not sent and the plan stops; in Goal mode `fwd` becomes `done` with the reason. Never steers. Manual buttons and STOP are not affected |
+| Veto | An object at ≥ 60% confidence whose box centre is within 0.3–0.7 of the width and whose bottom is below 0.65 of the height; boxes ≥ 0.85 of the width (floor surfaces) and the Goal's own target are skipped. The model's `clear: false` vetoes only when the detector names nothing ahead (centre in the band, a box covering the centre line, or the goal's target anywhere in view) | A forward step in Plan mode is not sent and the plan stops; in Goal mode `fwd` becomes `done` with the reason. Never steers. Manual buttons and STOP are not affected |
 | Fails open | – | No fresh answer = no veto. The firmware's 15 cm refusal and the helper's 25 cm block remain the primary protection |
 | Goal waits for a new picture | ≤ 7 s | Each `/act` waits for a camera answer that arrived after the request, so no step is chosen from a picture taken before the last move |
 | Search | Target not in view | The helper turns the whole rover left, about 45° per step, up to 8 steps (a full circle), then drives forward to a new spot if the sensor reads more than 60 cm. The camera is fixed to the chassis, not on the sensor servo, so the sensor sweep does not move it (systems engineering notes, section 6) |

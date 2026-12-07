@@ -13,7 +13,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import robo_llm
 
-VERSION = "1.7.1"   # helper release (semantic versioning)
+VERSION = "1.7.2"   # helper release (semantic versioning)
 
 LOG_MAX_BYTES = 300_000   # camera test log (text only) never grows past about 300 KB
 LATEST = {"image": None, "t": 0.0, "see": None, "see_t": 0.0, "see_image": None}   # newest camera frame and answer, memory only
@@ -34,7 +34,8 @@ def camera_veto(target=None):
     if not s or age > VETO_MAX_AGE_S:
         return False, "no fresh camera answer", int(age * 1000) if LATEST["see_t"] else None
     objs = s.get("objects") or []
-    centred = [o for o in objs if VETO_CENTER[0] <= (o["box"][0] + o["box"][2]) / 2 <= VETO_CENTER[1]]
+    centred = [o for o in objs if VETO_CENTER[0] <= (o["box"][0] + o["box"][2]) / 2 <= VETO_CENTER[1]
+               or o["box"][0] < 0.5 < o["box"][2] or o["label"] == target]   # covers the middle, or is the goal
     # The model's "not clear" counts only when the detector names nothing ahead: then it may be reacting to
     # something the detector doesn't know (a box, a cable). When the detector explains it (a plant 2 m away,
     # a rug read as "bed"), the box rules below decide, because the model flags anything in view (ISS-020).
