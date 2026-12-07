@@ -168,8 +168,12 @@ COCO = ["person", "bicycle", "car", "motorcycle", "airplane", "bus", "train", "t
 ALIASES = {"people": "person", "someone": "person", "me": "person", "human": "person", "sofa": "couch",
            "table": "dining table", "plant": "potted plant", "phone": "cell phone", "puppy": "dog",
            "kitty": "cat", "ball": "sports ball", "fridge": "refrigerator", "television": "tv"}
-FOUND_SIZE = 0.45     # target fills this much of the picture height = close enough
-FOUND_CM = 45         # or the sensor reads this close straight ahead while the target is ahead
+FOUND_CM = 45         # found = target straight ahead (seen now, or lost from view up close) and the sensor reads this close
+HANDOVER_S = 20       # target seen straight ahead this recently, then gone: too close for the camera, the sensor takes over
+# Measured 2026-12-07 with a large potted plant, camera 25 cm up: recognised at 3 ft (box bottom at 0.58 of the
+# picture), not at 1 ft 6 in or 1 ft (mostly pot, few leaves). Box size can't judge distance: tall things fill the
+# picture from 3 ft. So the camera leads to about 3 ft and the ultrasonic sensor finishes the approach.
+_seen_ahead = {}      # target label -> time it was last seen straight ahead
 
 def target_of(goal):
     """The object a 'find' goal names, as a detector label, or None."""
@@ -199,11 +203,19 @@ def act(goal, scan, in_path=None, history=(), model=MODEL, camera=None):
     if not target and re.search(r"\b(find|look for|search|where)\b", str(goal).lower()):
         return {"action": "done", "why": "Find what? Name something the camera knows, for example: find a person, "
                 "find the dog, find a plant, find a chair.", "obs": obs, "camera": view, "ms": 0}
-    if target and isinstance(view, list):   # "found it" is decided here, not by the model
-        for v in view:
-            if v["label"] == target and v["where"] == "ahead" and (v["size"] >= FOUND_SIZE or obs["in_path"] <= FOUND_CM):
-                return {"action": "done", "why": f"Found the {target} straight ahead.", "obs": obs, "found": target,
-                        "camera": view, "ms": 0}
+    if target and isinstance(view, list):   # "found it" and the close approach are decided here, not by the model
+        ahead_now = any(v["label"] == target and v["where"] == "ahead" for v in view)
+        in_view = any(v["label"] == target for v in view)
+        if ahead_now:
+            _seen_ahead[target] = time.time()
+        recent = time.time() - _seen_ahead.get(target, 0) < HANDOVER_S
+        if (ahead_now or (recent and not in_view)) and obs["in_path"] <= FOUND_CM:
+            return {"action": "done", "why": f"Found the {target}: straight ahead, {obs['in_path']} cm away.",
+                    "obs": obs, "found": target, "camera": view, "ms": 0}
+        if recent and not in_view:
+            _seen_ahead[target] = time.time()   # keep the hand-over going while the sensor closes in
+            return {"action": "fwd", "why": f"The {target} was straight ahead; now too close for the camera, "
+                    f"closing in on the sensor ({obs['in_path']} cm).", "obs": obs, "camera": view, "ms": 0}
     user = json.dumps({"goal": str(goal)[:200], "sensor": obs, "camera": view, "last_steps": hist})
     body = {"model": model, "stream": False, "format": "json", "think": False,
             "options": {"temperature": 0}, "keep_alive": "30m",

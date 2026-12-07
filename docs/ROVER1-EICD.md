@@ -8,7 +8,7 @@
 | Revision | F |
 | Date | 2026-12-06 |
 | Status | Released for v1.5.0, pending owner sign-off |
-| Applies to | Rover firmware 1.2.1 (settings layout `0x5F`), phone page 1.6.0, helper 1.6.1, camera page 0.7.0 |
+| Applies to | Rover firmware 1.2.1 (settings layout `0x5F`), phone page 1.6.0, helper 1.6.2, camera page 0.7.0 |
 | Prepared by | S. Puscau, with Claude (AI-assisted) |
 | Approved by | Pending |
 
@@ -340,7 +340,8 @@ environment document).
 | Fails open | – | No fresh answer = no veto. The firmware's 15 cm refusal and the helper's 25 cm block remain the primary protection |
 | Goal waits for a new picture | ≤ 7 s | Each `/act` waits for a camera answer that arrived after the request, so no step is chosen from a picture taken before the last move |
 | Target | Detector label or common word in the goal ("find me" = person, "sofa" = couch) | The model gets each object's label, side (left under 0.35 of the width, right over 0.65, otherwise ahead) and size (box height, 0–1) |
-| Found | Target ahead and size ≥ 0.45, or `in_path` ≤ 45 cm | Decided by the helper, not the model: returns `done` with `"found"` |
+| Hand-over | Target seen straight ahead in the last 20 s, now out of view | The camera loses objects up close (systems engineering notes, camera measurements), so the helper drives `fwd` on the sensor alone; the 25 cm block and the firmware still apply |
+| Found | Target straight ahead (seen now, or in hand-over) and `in_path` ≤ 45 cm | Decided by the helper, not the model: returns `done` with `"found"`. Box size is not used: tall objects fill the picture from about 3 ft |
 
 ## 11. Verification matrix
 

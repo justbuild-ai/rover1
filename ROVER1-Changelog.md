@@ -3,6 +3,11 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## Helper 1.6.2: camera leads, sensor finishes (2026-12-07)
+- Calibration with the raised camera: a large plant is recognised at 3 ft but not at 1 ft 6 in or 1 ft. Box size could not judge distance (a tall plant fills the picture from 3 ft).
+- Find now hands over: once the target was straight ahead in the last 20 s and drops out of view, the rover keeps going on the ultrasonic sensor and counts it found at 45 cm. The box-size rule is removed.
+- The text log records each box (label, confidence, position) for calibration; it stays capped at about 300 KB.
+
 ## Helper 1.6.1: find no longer vetoes its own target (2026-12-07)
 - The model's "not clear" vetoes only when the detector names nothing ahead; boxes spanning the picture (a rug read as "bed") and the goal's own target never veto. The sensor's 25 cm block and the firmware's 15 cm refusal still stop the approach (ISS-020).
 - Camera prompt: rugs, mats and floor patterns are floor. A goal like "find" with no object replies "Find what?". An empty camera list means "on, nothing recognised", not "off".

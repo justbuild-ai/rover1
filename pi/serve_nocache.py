@@ -13,7 +13,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import robo_llm
 
-VERSION = "1.6.1"   # helper release (semantic versioning)
+VERSION = "1.6.2"   # helper release (semantic versioning)
 
 LOG_MAX_BYTES = 300_000   # camera test log (text only) never grows past about 300 KB
 LATEST = {"image": None, "t": 0.0, "see": None, "see_t": 0.0, "see_image": None}   # newest camera frame and answer, memory only
@@ -156,6 +156,8 @@ class NoCache(SimpleHTTPRequestHandler):
                 with open("see_log.jsonl", "a") as f:
                     f.write(json.dumps({"t": time.strftime("%m-%d %H:%M:%S"), "ahead": r["ahead"], "suggest": r["suggest"],
                                         "clear": r["clear"], "objects": [o["label"] for o in r.get("objects", [])],
+                                        "boxes": [[o["label"], round(o["conf"], 2)] + [round(v, 2) for v in o["box"]]
+                                                  for o in r.get("objects", [])],
                                         "ms": r["ms"], "yolo_ms": r.get("yolo_ms")}) + "\n")
                 if f.tell() > LOG_MAX_BYTES:   # fixed size: keep the newest half
                     with open("see_log.jsonl") as f:

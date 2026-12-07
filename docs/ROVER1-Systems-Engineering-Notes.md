@@ -120,7 +120,8 @@ step. The planning constants derived from these numbers are in the EICD, appendi
 | Detector per picture (Mac mini M4) | YOLO26 nano 22 ms at 480 px; YOLO26 medium 33 ms at 640 px (80–90 ms including transfer) |
 | Detector at floor level, 25% cut-off (98 pictures) | Chair named in a third of pictures with a chair in view, plus frequent wrong labels: train 25, cup 21, potted plant 18, suitcase 11 |
 | Same, 45% cut-off (315 pictures) | Wrong labels mostly gone (cup 0, potted plant 1, suitcase 1), but "motorcycle" 37 and "train" 15 remained: the rover's own chassis at the bottom of the picture. Those labels are now ignored |
-| Model says "not clear" | 6–9% of pictures, mostly on open floor (over-cautious, the safe direction for a veto) |
+| Model says "not clear" | 6–9% of pictures, mostly on open floor (over-cautious, the safe direction for a veto). It also flags any object in view, even 2 m away, and patterned rugs (ISS-020) |
+| Recognition range, camera raised to about 25 cm (large potted plant, distances from the sensor face by tape) | Recognised at 3 ft (90%, centred, pot base at 0.58 of the picture height); not recognised at 1 ft 6 in or 1 ft (mostly pot, few leaves). The camera leads to about 3 ft; the ultrasonic sensor finishes the approach |
 
 **Defects:** each one found during development, with root cause, fix and verification, is in
 `ROVER1-Issues-Log.md`. Open items are tracked there too.
