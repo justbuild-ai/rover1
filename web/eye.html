@@ -9,52 +9,61 @@
      the offline model describes the way ahead. It also sends a small frame for the Cam view (POST /frame).
      It never sends anything to the rover; the helper may use its answers to veto a forward step.
      Written in ES5 on purpose: the reference camera phone (Nexus 5) runs Chrome 44. -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
 <style>
-  html, body { margin: 0; background: #101317; color: #e8ebef; font: 16px/1.4 Roboto, "Helvetica Neue", Arial, sans-serif; }
-  .wrap { display: flex; flex-direction: column; height: 100vh; }
-  .view { position: relative; flex: 1; background: #000; overflow: hidden; }
+  html, body { margin: 0; height: 100%; background: #000; color: #f2f4f7; overflow: hidden;
+               font: 16px/1.35 Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .view { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #000; }
   video { width: 100%; height: 100%; object-fit: contain; display: block; }
   #boxes { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
-  .card { position: absolute; left: 10px; right: 10px; bottom: 10px; background: rgba(16, 19, 23, 0.86);
-          border-radius: 10px; padding: 10px 12px; }
-  .ahead { font-size: 20px; font-weight: 600; }
-  .why { color: #aab2bd; font-size: 14px; margin-top: 2px; }
-  .move { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 6px; font-weight: 700;
-          background: #2a3038; }
-  .move.clear { background: #1f5f3a; }
-  .move.blocked { background: #7a2e2e; }
-  .bar { display: flex; align-items: center; padding: 10px; background: #181c21; }
-  .bar > * { margin-right: 10px; }
-  .bar button { font: inherit; font-weight: 600; padding: 10px 16px; border: 0; border-radius: 8px;
-                background: #3a72d8; color: #fff; }
-  .bar button.stop { background: #555d68; }
-  .bar select { font: inherit; padding: 8px; background: #22272e; color: #e8ebef; border: 1px solid #3a414b; border-radius: 6px; }
-  .stat { margin-left: auto; color: #aab2bd; font-size: 13px; text-align: right; }
-  .note { padding: 6px 10px 10px; color: #7d8794; font-size: 12px; background: #181c21; }
+  /* One status line over the top of the picture */
+  .status { position: absolute; left: 0; right: 0; top: 0; padding: 8px 12px 18px; display: flex; align-items: center;
+            background: linear-gradient(rgba(0,0,0,0.72), rgba(0,0,0,0)); font-size: 15px; pointer-events: none; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #8a939e; margin-right: 8px; flex: none; }
+  .dot.clear { background: #3fcf7a; }
+  .dot.blocked { background: #ff4d4d; }
+  #ahead { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600;
+           text-shadow: 0 1px 2px #000; }
+  #stat { flex: none; margin-left: 10px; color: #c4cad2; font-size: 13px; text-shadow: 0 1px 2px #000; }
+  .status.blocked { background: linear-gradient(rgba(150,20,20,0.85), rgba(150,20,20,0)); }
+  /* Explanation, only before the first Start */
+  .intro { position: absolute; left: 16px; right: 16px; top: 50%; margin-top: -70px; padding: 14px 16px;
+           background: rgba(20,24,29,0.9); border-radius: 12px; }
+  .intro h1 { margin: 0 0 4px; font-size: 19px; }
+  .intro p { margin: 0; color: #aab2bd; font-size: 14px; }
+  .intro small { display: block; margin-top: 8px; color: #6f7a87; font-size: 12px; }
+  /* Controls: hidden while running, tap the picture to show them for 5 s */
+  .controls { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 0 22px; display: flex;
+              justify-content: center; align-items: center; background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0.7));
+              transition: opacity 0.3s; }
+  .controls.hidden { opacity: 0; pointer-events: none; }
+  .controls button { border: 0; border-radius: 50%; margin: 0 14px; color: #fff; font: inherit; font-weight: 700;
+                     background: rgba(60,66,75,0.9); width: 52px; height: 52px; padding: 0; }
+  .controls button svg { width: 26px; height: 26px; vertical-align: middle; }
+  .controls #toggle { width: 72px; height: 72px; background: #3a72d8; font-size: 15px; }
+  .controls #toggle.stop { background: rgba(60,66,75,0.95); }
+  .hint { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; color: #8a939e; font-size: 11px; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="view">
-    <video id="video" autoplay muted playsinline></video>
-    <canvas id="boxes"></canvas>
-    <div class="card">
-      <div class="ahead" id="ahead">Tap Start to turn on the camera.</div>
-      <div class="why" id="why">Pictures go to the offline model on the home network. Nothing is sent to the rover.</div>
-      <span class="move" id="move">Suggested move: none</span>
-    </div>
+<div class="view" id="view">
+  <video id="video" autoplay muted playsinline></video>
+  <canvas id="boxes"></canvas>
+  <div class="status" id="status"><span class="dot" id="dot"></span><span id="ahead">Camera off</span><span id="stat"></span></div>
+  <div class="intro" id="intro">
+    <h1>Tap Start to turn on the camera</h1>
+    <p>Pictures go to the offline model on the home network. Nothing is sent to the rover. While running, tap the
+      picture to show the buttons.</p>
+    <small>ROVER1 Eye 0.6.0 · see only: suggestions are shown, never driven</small>
   </div>
-  <div class="bar">
+  <div class="controls" id="controls">
+    <button id="flip" aria-label="Switch camera"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.2-2"/>
+      <path d="M15 13a3 3 0 0 1-5.2 2"/><path d="M14 9v2h-2"/><path d="M10 17v-2h2"/></svg></button>
     <button id="toggle">Start</button>
-    <button id="flip" class="stop">Back camera</button>
-    <select id="every" aria-label="Time between pictures">
-      <option value="2000">Every 2 s</option>
-      <option value="4000" selected>Every 4 s</option>
-      <option value="8000">Every 8 s</option>
-    </select>
-    <div class="stat" id="stat">Not running</div>
+    <button id="every" aria-label="Time between pictures">2 s</button>
   </div>
-  <div class="note">ROVER1 Eye 0.5.0 · see only: suggestions are shown, never driven</div>
 </div>
 <canvas id="canvas" width="640" height="480" style="display:none"></canvas>
 <script>
@@ -63,17 +72,32 @@
   var canvas = document.getElementById('canvas');
   var ctx = canvas.getContext('2d');
   var el = function (id) { return document.getElementById(id); };
-  var running = false, timer = null, sent = 0, stream = null;
-  var facing = 'environment';
+  var running = false, timer = null, sent = 0, stream = null, hideTimer = null;
+  var facing = 'environment', every = 2000, lastSecs = '';
   try { facing = localStorage.getItem('eyeFacing') || 'environment'; } catch (e) {}
-  function flipLabel() { el('flip').textContent = facing === 'user' ? 'Front camera' : 'Back camera'; }
+  try { every = parseInt(localStorage.getItem('eyeEvery'), 10) || 2000; } catch (e) {}
+  function flipLabel() { el('flip').setAttribute('aria-label', facing === 'user' ? 'Front camera, tap for back' : 'Back camera, tap for front'); }
+  function everyLabel() { el('every').textContent = (every / 1000) + ' s'; }
 
+  // Status line: what is ahead, the suggested move, and red when the way is blocked.
   function show(ahead, why, suggest, clear) {
-    el('ahead').textContent = ahead;
-    el('why').textContent = why || '';
-    var m = el('move');
-    m.textContent = 'Suggested move: ' + ({fwd: 'forward', back: 'back', left: 'turn left', right: 'turn right'}[suggest] || 'none');
-    m.className = 'move ' + (suggest === 'fwd' ? 'clear' : (clear === false ? 'blocked' : ''));
+    var move = {fwd: 'forward', back: 'back', left: 'left', right: 'right'}[suggest];
+    el('ahead').textContent = ahead + (move ? ' · ' + move : '');
+    var state = suggest === 'fwd' ? 'clear' : (clear === false ? 'blocked' : '');
+    el('dot').className = 'dot ' + state;
+    el('status').className = 'status ' + (state === 'blocked' ? 'blocked' : '');
+  }
+  function showStat() { el('stat').textContent = sent + ' pics' + (lastSecs ? ' · ' + lastSecs + ' s' : ''); }
+
+  function showControls() {
+    el('controls').className = 'controls';
+    clearTimeout(hideTimer);
+    if (running) { hideTimer = setTimeout(function () { el('controls').className = 'controls hidden'; }, 5000); }
+  }
+
+  function fullScreen() {
+    var d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
+    try { if (f && !(document.fullscreenElement || document.webkitFullscreenElement)) { f.call(d); } } catch (e) {}
   }
 
   // Labeled boxes from the object detector, drawn over the letterboxed video (object-fit: contain).
@@ -94,7 +118,6 @@
       g.fillStyle = '#101317'; g.fillText(label, x + 4, Math.max(16, y - 6));
     }
   }
-
   function attach(s) {
     stream = s;
     if ('srcObject' in video) { video.srcObject = s; } else { video.src = window.URL.createObjectURL(s); }
@@ -142,7 +165,7 @@
 
   function next() {
     if (!running) { return; }
-    timer = setTimeout(snap, parseInt(el('every').value, 10));
+    timer = setTimeout(snap, every);
   }
 
   function snap() {
@@ -161,30 +184,33 @@
       sent++;
       show(r.ahead || 'No answer', r.why, r.suggest, r.clear);
       drawBoxes(r.objects);
-      el('stat').textContent = sent + ' pictures · last ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s' +
-        (r.yolo_ms != null ? ' · objects ' + r.yolo_ms + ' ms' : '');
+      lastSecs = ((Date.now() - t0) / 1000).toFixed(1);
+      showStat();
       next();
     };
     xhr.onerror = xhr.ontimeout = function () {
-      show('Cannot reach the helper on the Pi.', 'Check the Wi-Fi. Trying again.', 'none', null);
+      show('Cannot reach the Pi, retrying', '', 'none', false);
       next();
     };
     xhr.send(JSON.stringify({image: data}));
   }
 
   function start() {
+    fullScreen();
+    el('intro').style.display = 'none';
     el('ahead').textContent = 'Opening the camera...';
     openCamera(function (s) {
       attach(s);
       running = true;
       el('toggle').textContent = 'Pause';
       el('toggle').className = 'stop';
-      el('stat').textContent = 'Running';
-      show('Camera on. First picture coming.', '', 'none', null);
+      show('Camera on, first picture coming', '', 'none', null);
+      showStat();
+      showControls();
       timer = setTimeout(snap, 1500);
       setTimeout(pushFrame, 800);
     }, function (e) {
-      show('Camera not available.', (e && e.name ? e.name : 'Unknown error') + '. Allow the camera for this page.', 'none', null);
+      show('Camera not available: ' + (e && e.name ? e.name : 'unknown error') + '. Allow the camera.', '', 'none', null);
     });
   }
 
@@ -199,18 +225,28 @@
     }
     el('toggle').textContent = 'Start';
     el('toggle').className = '';
-    el('stat').textContent = 'Paused · ' + sent + ' pictures';
+    show('Paused', '', 'none', null);
+    showControls();
   }
 
-  el('toggle').onclick = function () { if (running) { stop(); } else { start(); } };
+  el('toggle').onclick = function (e) { e.stopPropagation(); if (running) { stop(); } else { start(); } };
+  el('every').onclick = function (e) {
+    e.stopPropagation();
+    every = every === 2000 ? 4000 : (every === 4000 ? 8000 : 2000);
+    try { localStorage.setItem('eyeEvery', String(every)); } catch (err) {}
+    everyLabel(); showControls();
+  };
+  el('view').onclick = function () { showControls(); };
   // Switch between the back and front camera; the choice is remembered on this phone.
-  el('flip').onclick = function () {
+  el('flip').onclick = function (e) {
+    e.stopPropagation();
     facing = facing === 'user' ? 'environment' : 'user';
     try { localStorage.setItem('eyeFacing', facing); } catch (e) {}
     flipLabel();
+    showControls();
     if (running) { stop(); setTimeout(start, 400); }
   };
-  flipLabel();
+  flipLabel(); everyLabel();
 })();
 </script>
 </body>

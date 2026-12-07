@@ -3,6 +3,11 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## Eye page 0.6.0: picture first (2026-12-07)
+- Full screen on Start; one status line at the top (red when blocked) instead of the large card.
+- Buttons hide after 5 s while running; tap the picture to show them. Round Start/Pause, camera switch icon, and one button that cycles 2, 4 or 8 s (default 2 s, remembered).
+- Explanation shown only before the first Start. How pictures are sent is unchanged.
+
 ## Page 1.5.0 and helper 1.5.0: find an object in Goal mode (2026-12-06)
 - Goal mode now gets the camera's recognised objects (label, left/ahead/right, size) with the sensor reading. A goal that names a detector object ("find a person", "find the dog") makes the model turn toward it when seen and scan in 45-degree turns when not.
 - "Found" is decided in code, not by the model: the target is centred and fills at least 45% of the picture height, or the sensor reads 45 cm or less while it is ahead.
