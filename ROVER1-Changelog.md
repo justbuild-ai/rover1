@@ -5,7 +5,7 @@ major = incompatible change, minor = new feature, patch = fix.
 
 ## Page 1.6.0, helper 1.6.0, Eye page 0.7.0: boxes on the right picture (2026-12-07)
 - Boxes were drawn over the live picture, 2 to 3 s newer than the one analysed, so they landed in the wrong place once the rover or camera moved. Both pages now show the analysed picture with its boxes as a small framed inset; the big view stays live without boxes.
-- Helper: `GET /frame/analysed` returns that picture (memory only, replaced by the next).
+- Helper: `GET /frame/analysed` returns that picture (memory only, replaced by the next). The text-only camera log is capped at about 300 KB (oldest half dropped) and now records the date.
 - The detector itself is unchanged (kept as is for the proof of concept).
 
 ## Eye page 0.6.0: picture first (2026-12-07)

@@ -15,6 +15,7 @@ import robo_llm
 
 VERSION = "1.6.0"   # helper release (semantic versioning)
 
+LOG_MAX_BYTES = 300_000   # camera test log (text only) never grows past about 300 KB
 LATEST = {"image": None, "t": 0.0, "see": None, "see_t": 0.0, "see_image": None}   # newest camera frame and answer, memory only
 
 # Camera veto: blocks a forward step in Plan and Goal modes. It only ever stops, never steers.
@@ -143,9 +144,14 @@ class NoCache(SimpleHTTPRequestHandler):
             self.reply(200, r)
             try:   # test log: text only, no pictures are kept
                 with open("see_log.jsonl", "a") as f:
-                    f.write(json.dumps({"t": time.strftime("%H:%M:%S"), "ahead": r["ahead"], "suggest": r["suggest"],
+                    f.write(json.dumps({"t": time.strftime("%m-%d %H:%M:%S"), "ahead": r["ahead"], "suggest": r["suggest"],
                                         "clear": r["clear"], "objects": [o["label"] for o in r.get("objects", [])],
                                         "ms": r["ms"], "yolo_ms": r.get("yolo_ms")}) + "\n")
+                if f.tell() > LOG_MAX_BYTES:   # fixed size: keep the newest half
+                    with open("see_log.jsonl") as f:
+                        lines = f.readlines()
+                    with open("see_log.jsonl", "w") as f:
+                        f.writelines(lines[len(lines) // 2:])
             except OSError:
                 pass
         except Exception:
