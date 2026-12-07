@@ -3,6 +3,10 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## Helper 1.6.1: find no longer vetoes its own target (2026-12-07)
+- The model's "not clear" vetoes only when the detector names nothing ahead; boxes spanning the picture (a rug read as "bed") and the goal's own target never veto. The sensor's 25 cm block and the firmware's 15 cm refusal still stop the approach (ISS-020).
+- Camera prompt: rugs, mats and floor patterns are floor. A goal like "find" with no object replies "Find what?". An empty camera list means "on, nothing recognised", not "off".
+
 ## Page 1.6.0, helper 1.6.0, Eye page 0.7.0: boxes on the right picture (2026-12-07)
 - Boxes were drawn over the live picture, 2 to 3 s newer than the one analysed, so they landed in the wrong place once the rover or camera moved. Both pages now show the analysed picture with its boxes as a small framed inset; the big view stays live without boxes.
 - Helper: `GET /frame/analysed` returns that picture (memory only, replaced by the next). The text-only camera log is capped at about 300 KB (oldest half dropped) and now records the date.

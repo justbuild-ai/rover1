@@ -13,7 +13,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import robo_llm
 
-VERSION = "1.6.0"   # helper release (semantic versioning)
+VERSION = "1.6.1"   # helper release (semantic versioning)
 
 LOG_MAX_BYTES = 300_000   # camera test log (text only) never grows past about 300 KB
 LATEST = {"image": None, "t": 0.0, "see": None, "see_t": 0.0, "see_image": None}   # newest camera frame and answer, memory only
@@ -24,16 +24,26 @@ LATEST = {"image": None, "t": 0.0, "see": None, "see_t": 0.0, "see_image": None}
 VETO_MAX_AGE_S = 8          # Eye page "every 4 s" plus ~2 s of model time gives a new answer about every 6 s
 VETO_CENTER = (0.3, 0.7)    # object box centre within this horizontal band = in the rover's path
 VETO_LOW = 0.65             # object box bottom below this fraction of the picture height = close
-VETO_MIN_CONF = 0.60        # only confident detections can veto (weak guesses like "suitcase" for a white box can't)
+VETO_MIN_CONF = 0.60
+VETO_MAX_WIDTH = 0.85   # boxes this wide are floor or surfaces, not an object in the path
+# only confident detections can veto (weak guesses like "suitcase" for a white box can't)
 
-def camera_veto():
+def camera_veto(target=None):
+    """target: the object a Goal is looking for; it never vetoes its own approach (the sensor still does)."""
     s, age = LATEST["see"], time.time() - LATEST["see_t"]
     if not s or age > VETO_MAX_AGE_S:
         return False, "no fresh camera answer", int(age * 1000) if LATEST["see_t"] else None
-    if s.get("clear") is False:
+    objs = s.get("objects") or []
+    centred = [o for o in objs if VETO_CENTER[0] <= (o["box"][0] + o["box"][2]) / 2 <= VETO_CENTER[1]]
+    # The model's "not clear" counts only when the detector names nothing ahead: then it may be reacting to
+    # something the detector doesn't know (a box, a cable). When the detector explains it (a plant 2 m away,
+    # a rug read as "bed"), the box rules below decide, because the model flags anything in view (ISS-020).
+    if s.get("clear") is False and not centred:
         return True, f"camera says the path is not clear ({s.get('ahead', '')[:60]})", int(age * 1000)
-    for o in s.get("objects") or []:
+    for o in objs:
         x1, y1, x2, y2 = o["box"]
+        if x2 - x1 >= VETO_MAX_WIDTH or o["label"] == target:   # a surface across the picture, or the goal itself
+            continue
         if o.get("conf", 0) >= VETO_MIN_CONF and VETO_CENTER[0] <= (x1 + x2) / 2 <= VETO_CENTER[1] and y2 >= VETO_LOW:
             return True, f"camera sees a {o['label']} close ahead", int(age * 1000)
     return False, "camera sees the way clear", int(age * 1000)
@@ -108,7 +118,7 @@ class NoCache(SimpleHTTPRequestHandler):
             r = robo_llm.act(d["goal"], scan, int(ip) if ip is not None else None,
                              [str(h)[:60] for h in (d.get("history") or [])][:10], camera=camera)
             if r.get("action") == "fwd":
-                v, why, _ = camera_veto()
+                v, why, _ = camera_veto(robo_llm.target_of(d["goal"]))
                 if v:
                     r.update(action="done", why=f"Camera veto: {why}.", veto=True)
             self.reply(200, r)

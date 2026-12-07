@@ -136,7 +136,8 @@ Sensor: distances in cm to the nearest object in each direction; 300 means nothi
 when in_path is above 40. Never repeat a turn back and forth more than twice; pick a side and commit.
 
 Camera: "camera" lists objects the camera recognises right now, each with where it is (left, ahead, right)
-and size (how much of the picture's height it fills, 0-1; bigger = closer). "off" means no camera.
+and size (how much of the picture's height it fills, 0-1; bigger = closer). An empty list [] means the camera is
+on but recognises nothing it knows. "off" means there is no camera.
 Finding an object named in the goal:
 - If it is in the camera list: turn toward it (left/right) until it is "ahead", then "fwd" toward it.
 - If it is not in the list: turn one way ("left") to look around; after a full circle (8 turns) without
@@ -195,6 +196,9 @@ def act(goal, scan, in_path=None, history=(), model=MODEL, camera=None):
     hist = list(history)[-6:]
     view = camera_view(camera) if camera is not None else "off"
     target = target_of(goal)
+    if not target and re.search(r"\b(find|look for|search|where)\b", str(goal).lower()):
+        return {"action": "done", "why": "Find what? Name something the camera knows, for example: find a person, "
+                "find the dog, find a plant, find a chair.", "obs": obs, "camera": view, "ms": 0}
     if target and isinstance(view, list):   # "found it" is decided here, not by the model
         for v in view:
             if v["label"] == target and v["where"] == "ahead" and (v["size"] >= FOUND_SIZE or obs["in_path"] <= FOUND_CM):
@@ -223,11 +227,14 @@ def act(goal, scan, in_path=None, history=(), model=MODEL, camera=None):
 
 
 # ---------- See: describe one camera picture (advisory only, never drives) ----------
-SEE_PROMPT = """You are the forward camera of a small floor rover about 10 cm tall, indoors. Look at the picture
+SEE_PROMPT = """You are the forward camera of a small floor rover, mounted 10 to 30 cm above the floor, indoors. Look at the picture
 and reply with JSON only:
 {"ahead": "<what is directly ahead, under 12 words>", "clear": true or false,
  "suggest": "fwd" | "left" | "right" | "back" | "none", "why": "<short reason, under 12 words>"}
 "clear" means the floor straight ahead looks free for at least half a metre. Suggest "fwd" only when clear.
+Rugs, mats, carpet, floor patterns, shadows, light patches and flat thresholds are floor, not obstacles: the rover
+drives over them. Set clear false only for something that stands up in the way (furniture, walls, boxes, legs,
+people, pets, cables or a step down).
 If the picture is too dark, blurry or blocked, set clear false, suggest "none" and say so."""
 
 SEE_ACTIONS = {"fwd", "left", "right", "back", "none"}
