@@ -8,7 +8,7 @@
 | Revision | F |
 | Date | 2026-12-06 |
 | Status | Released for v1.5.0, pending owner sign-off |
-| Applies to | Rover firmware 1.2.1 (settings layout `0x5F`), phone page 1.5.0, helper 1.5.0, camera page 0.5.0 |
+| Applies to | Rover firmware 1.2.1 (settings layout `0x5F`), phone page 1.6.0, helper 1.6.0, camera page 0.7.0 |
 | Prepared by | S. Puscau, with Claude (AI-assisted) |
 | Approved by | Pending |
 
@@ -21,7 +21,7 @@
 | C | 2026-12-05 | Firmware 1.0.1: forward refusal checked before a step starts, ends the step and replies `REFUSED forward: too close` / `REFUSED forward: edge`; the event is no longer overwritten by `step done` |
 | D | 2026-12-05 | Firmware 1.2.0: hardware watchdog, `reset` and `diag` commands, `RESET` and `DIAG` lines |
 | E | 2026-12-05 | One source per fact: verification evidence by test ID, open items in the issues log, measurements moved to the systems engineering notes (appendix A now lists planning constants only) |
-| F | 2026-12-06 | Optional camera: camera page (IF-C), object detector API (IF-V), new helper requests, camera veto and object finding rules (10.4). Corrected `/act`: a blocked forward step becomes `done`, not a turn |
+| F | 2026-12-06 to 07 | Optional camera (`/frame/analysed` added for helper 1.6.0): camera page (IF-C), object detector API (IF-V), new helper requests, camera veto and object finding rules (10.4). Corrected `/act`: a blocked forward step becomes `done`, not a turn |
 
 ## 1. Scope
 
@@ -300,6 +300,7 @@ angle changed by 5 cm or more while at least three angles see something, or when
 | `POST /see` (IF-C) | `{"image": JPEG base64, optional data: prefix}`, ≤ 1.5 MB | `{"ahead": text, "clear": bool, "suggest": "fwd"\|"left"\|"right"\|"back"\|"none", "why": text, "ms": int, "objects": [{"label", "conf", "box": [x1, y1, x2, y2] as 0–1 of the picture}], "yolo_ms": int or null}`. `suggest` is never `fwd` when `clear` is false |
 | `POST /frame` (IF-C) | `{"image": "data:image/jpeg;base64,…"}` | `{"ok": bool}`. Newest frame for the Cam view, kept in memory only and replaced by the next |
 | `GET /frame/latest` | – | `{"image": text or null, "age_ms": int or null, "see": last /see answer with its time}` |
+| `GET /frame/analysed` | – | `{"image": text or null, "see": last /see answer}`: the exact picture that answer came from (memory only), so its boxes can be drawn where they belong |
 | `GET /camera/veto` | – | `{"veto": bool, "why": text, "age_ms": int or null}` (10.4) |
 | `GET /missions.json` | – | Page versions: name, scenery, optional `delayMs` |
 

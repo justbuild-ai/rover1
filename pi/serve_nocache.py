@@ -4,6 +4,7 @@
   POST /see {"image": "<JPEG base64>"} -> {"ahead", "clear", "suggest", "why", "ms"} (camera page, advisory only)
   POST /frame {"image": "<JPEG base64>"} stores the latest camera frame in memory (never on disk)
   GET  /frame/latest -> {"image", "age_ms", "see"} for the control page's Cam view
+  GET  /frame/analysed -> {"image", "see"}: the exact picture the last answer came from, so its boxes line up
   GET  /camera/veto -> {"veto", "why", "age_ms"}: camera veto on forward steps (Plan and Goal modes)
 The helper only suggests whitelisted commands (robo_llm.py); the phone runs them over Bluetooth."""
 import base64, json, sys, time, urllib.request
@@ -12,9 +13,9 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import robo_llm
 
-VERSION = "1.5.0"   # helper release (semantic versioning)
+VERSION = "1.6.0"   # helper release (semantic versioning)
 
-LATEST = {"image": None, "t": 0.0, "see": None, "see_t": 0.0}   # newest camera frame and answer, memory only
+LATEST = {"image": None, "t": 0.0, "see": None, "see_t": 0.0, "see_image": None}   # newest camera frame and answer, memory only
 
 # Camera veto: blocks a forward step in Plan and Goal modes. It only ever stops, never steers.
 # Fails open: with no fresh camera answer there is no veto, because the ultrasonic sensor and the firmware's
@@ -53,6 +54,8 @@ class NoCache(SimpleHTTPRequestHandler):
         if self.path.startswith("/camera/veto"):
             v, why, age = camera_veto()
             return self.reply(200, {"veto": v, "why": why, "age_ms": age})
+        if self.path.startswith("/frame/analysed"):
+            return self.reply(200, {"image": LATEST["see_image"], "see": LATEST["see"]})
         if self.path.startswith("/frame/latest"):
             age = int((time.time() - LATEST["t"]) * 1000) if LATEST["t"] else None
             return self.reply(200, {"image": LATEST["image"], "age_ms": age, "see": LATEST["see"]})
@@ -136,6 +139,7 @@ class NoCache(SimpleHTTPRequestHandler):
             base64.b64decode(img[:64] + "=" * (-len(img[:64]) % 4), validate=True)   # quick sanity check
             r = robo_llm.see(img)
             LATEST["see"], LATEST["see_t"] = dict(r, t=time.strftime("%H:%M:%S")), time.time()
+            LATEST["see_image"] = "data:image/jpeg;base64," + img   # memory only, replaced by the next picture
             self.reply(200, r)
             try:   # test log: text only, no pictures are kept
                 with open("see_log.jsonl", "a") as f:

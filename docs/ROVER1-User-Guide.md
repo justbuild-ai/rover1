@@ -152,8 +152,9 @@ An old Android phone fixed to the rover can act as its eye. It has its own batte
    The camera button switches lenses, and the **2 s** button cycles how often it looks (2, 4 or 8 s). Both are
    remembered. Keep 2 s while driving.
 3. The line at the top shows what is ahead and the move the model would make (red when blocked), with the
-   picture count and answer time. Yellow boxes mark objects it recognises.
-4. On the control phone, tap **Cam** in the view card at the top (next to Sim and Radar) to see the same view with its boxes. "Camera paused"
+   picture count and answer time. The small framed picture in the corner is the one the model last analysed,
+   with yellow boxes around the objects it recognised; the big picture stays live.
+4. On the control phone, tap **Cam** in the view card at the top (next to Sim and Radar) to see the same view and corner picture. "Camera paused"
    means no new picture for a while.
 
 What the camera does:

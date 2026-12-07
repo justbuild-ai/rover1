@@ -16,7 +16,9 @@
                font: 16px/1.35 Roboto, "Helvetica Neue", Arial, sans-serif; }
   .view { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #000; }
   video { width: 100%; height: 100%; object-fit: contain; display: block; }
-  #boxes { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+  /* Inset: the exact picture the last answer came from, with its boxes (the big view stays live, no boxes) */
+  #snap { position: absolute; right: 8px; top: 40px; width: 44%; border: 2px solid #ffd23f; border-radius: 8px;
+          display: none; pointer-events: none; }
   /* One status line over the top of the picture */
   .status { position: absolute; left: 0; right: 0; top: 0; padding: 8px 12px 18px; display: flex; align-items: center;
             background: linear-gradient(rgba(0,0,0,0.72), rgba(0,0,0,0)); font-size: 15px; pointer-events: none; }
@@ -49,13 +51,13 @@
 <body>
 <div class="view" id="view">
   <video id="video" autoplay muted playsinline></video>
-  <canvas id="boxes"></canvas>
+  <canvas id="snap" aria-label="The picture last analysed, with its labeled boxes"></canvas>
   <div class="status" id="status"><span class="dot" id="dot"></span><span id="ahead">Camera off</span><span id="stat"></span></div>
   <div class="intro" id="intro">
     <h1>Tap Start to turn on the camera</h1>
     <p>Pictures go to the offline model on the home network. Nothing is sent to the rover. While running, tap the
       picture to show the buttons.</p>
-    <small>ROVER1 Eye 0.6.0 · see only: suggestions are shown, never driven</small>
+    <small>ROVER1 Eye 0.7.0 · see only: suggestions are shown, never driven</small>
   </div>
   <div class="controls" id="controls">
     <button id="flip" aria-label="Switch camera"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"
@@ -100,24 +102,25 @@
     try { if (f && !(document.fullscreenElement || document.webkitFullscreenElement)) { f.call(d); } } catch (e) {}
   }
 
-  // Labeled boxes from the object detector, drawn over the letterboxed video (object-fit: contain).
+  // Draw the analysed picture (still in the hidden canvas) with the detector's boxes into the inset.
   function drawBoxes(objs) {
-    var c = el('boxes'), g = c.getContext('2d');
-    c.width = c.clientWidth; c.height = c.clientHeight;
-    g.clearRect(0, 0, c.width, c.height);
-    if (!objs || !video.videoWidth) { return; }
-    var s = Math.min(c.width / video.videoWidth, c.height / video.videoHeight);
-    var w = video.videoWidth * s, h = video.videoHeight * s, x0 = (c.width - w) / 2, y0 = (c.height - h) / 2;
-    g.lineWidth = 3; g.font = 'bold 16px sans-serif';
+    var c = el('snap');
+    if (!objs || !objs.length) { c.style.display = 'none'; return; }
+    c.width = 320; c.height = 240;
+    var g = c.getContext('2d'), w = c.width, h = c.height;
+    g.drawImage(canvas, 0, 0, w, h);
+    g.lineWidth = 2; g.font = 'bold 13px sans-serif';
     for (var i = 0; i < objs.length; i++) {
-      var b = objs[i].box, x = x0 + b[0] * w, y = y0 + b[1] * h, bw = (b[2] - b[0]) * w, bh = (b[3] - b[1]) * h;
+      var b = objs[i].box, x = b[0] * w, y = b[1] * h;
       var label = objs[i].label + ' ' + Math.round(objs[i].conf * 100) + '%';
-      g.strokeStyle = '#ffd23f'; g.strokeRect(x, y, bw, bh);
+      g.strokeStyle = '#ffd23f'; g.strokeRect(x, y, (b[2] - b[0]) * w, (b[3] - b[1]) * h);
       var tw = g.measureText(label).width + 8;
-      g.fillStyle = '#ffd23f'; g.fillRect(x, Math.max(0, y - 22), tw, 22);
-      g.fillStyle = '#101317'; g.fillText(label, x + 4, Math.max(16, y - 6));
+      g.fillStyle = '#ffd23f'; g.fillRect(x, Math.max(0, y - 18), tw, 18);
+      g.fillStyle = '#101317'; g.fillText(label, x + 4, Math.max(13, y - 5));
     }
+    c.style.display = 'block';
   }
+
   function attach(s) {
     stream = s;
     if ('srcObject' in video) { video.srcObject = s; } else { video.src = window.URL.createObjectURL(s); }

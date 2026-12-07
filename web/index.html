@@ -106,6 +106,8 @@
   .cam .tag { position: absolute; left: 10px; right: 10px; bottom: 8px; font-size: 12px; color: rgba(242, 243, 245, .85);
     text-shadow: 0 1px 2px #000; }
   .cam .tag b { color: #fff; }
+  .cam #camSnap { position: absolute; top: 8px; right: 8px; left: auto; bottom: auto; width: 46%; height: auto;
+                  border: 2px solid #ffd23f; border-radius: 8px; display: none; }
   .surface { position: relative; }
   .surface canvas { display: block; width: 100%; height: 230px; border-radius: 16px; background: #000; }
   .surface .tag { position: absolute; left: 10px; bottom: 8px; font-size: 11px; color: rgba(242, 243, 245, .7); }
@@ -267,7 +269,7 @@
     </div>
     <div class="surface"><canvas id="surfaceCanvas" aria-label="Simulated surface view built from the rover's sensor"></canvas>
       <span class="tag" id="surfaceTag">Simulated from sensor data</span></div>
-    <div class="cam"><img id="camImg" alt="Live picture from the camera phone on the rover"><canvas id="camBoxes"></canvas>
+    <div class="cam"><img id="camImg" alt="Live picture from the camera phone on the rover"><canvas id="camSnap" aria-label="The picture the camera last analysed, with its labeled boxes"></canvas>
       <span class="tag" id="camTag">Open the Eye page on the camera phone and tap Start.</span></div>
     <svg viewBox="0 0 300 168" aria-label="What the rover's sensor sees">
       <path class="wedge" d="M150 158 L19.9 82.9 A150 150 0 0 1 280.1 82.9 Z"/>
@@ -433,7 +435,7 @@ function plot(zone, cm) {
               dot.style.fill = COLOR[t]; }
 }
 
-const PAGE_VERSION = "1.5.0";   // semantic versioning; firmware and helper versions are read at runtime
+const PAGE_VERSION = "1.6.0";   // semantic versioning; firmware and helper versions are read at runtime
 const VER = { page: PAGE_VERSION, fw: null, helper: null };
 function showVersions() {
   $("versions").textContent = [`Page ${VER.page}`, VER.fw && `Rover firmware ${VER.fw}`, VER.helper && `Helper ${VER.helper}`].filter(Boolean).join(", ");
@@ -711,18 +713,30 @@ async function pollCam() {
     const s = r.see, old = r.age_ms > 5000;
     tag.innerHTML = (old ? `Camera paused (${Math.round(r.age_ms / 1000)} s old). ` : "") +
       (s ? `<b>${s.ahead}</b> · suggests ${{ fwd: "forward", back: "back", left: "left", right: "right" }[s.suggest] || "nothing"}` : "");
-    const c = $("camBoxes"), g = c.getContext("2d"), img = $("camImg");
-    c.width = c.clientWidth; c.height = c.clientHeight; g.clearRect(0, 0, c.width, c.height);
-    const iw = img.naturalWidth || 4, ih = img.naturalHeight || 3, k = Math.min(c.width / iw, c.height / ih);
-    const w = iw * k, h = ih * k, x0 = (c.width - w) / 2, y0 = (c.height - h) / 2;
-    g.lineWidth = 2; g.font = "bold 13px sans-serif";
-    for (const o of (s && s.objects) || []) {
-      const [a, b, cc, d] = o.box, x = x0 + a * w, y = y0 + b * h, label = `${o.label} ${Math.round(o.conf * 100)}%`;
+    if (s && s.t !== snapShown) drawSnap();   // new answer: fetch the picture it came from
+  } catch (e) { $("camTag").textContent = "Cannot reach the Pi for the camera."; }
+}
+// Inset: the exact picture the last answer came from, with its boxes. The big view stays live, without boxes,
+// because boxes drawn on a newer frame land in the wrong place once the rover or camera moves.
+let snapShown = null;
+async function drawSnap() {
+  const r = await (await fetch("/frame/analysed", { cache: "no-store" })).json();
+  const c = $("camSnap"), s = r.see;
+  if (!r.image || !s || !(s.objects || []).length) { c.style.display = "none"; snapShown = s && s.t; return; }
+  const pic = new Image();
+  pic.onload = () => {
+    c.width = 320; c.height = Math.round(320 * pic.naturalHeight / pic.naturalWidth);
+    const g = c.getContext("2d"), w = c.width, h = c.height;
+    g.drawImage(pic, 0, 0, w, h); g.lineWidth = 2; g.font = "bold 13px sans-serif";
+    for (const o of s.objects) {
+      const [a, b, cc, d] = o.box, x = a * w, y = b * h, label = `${o.label} ${Math.round(o.conf * 100)}%`;
       g.strokeStyle = "#ffd23f"; g.strokeRect(x, y, (cc - a) * w, (d - b) * h);
       g.fillStyle = "#ffd23f"; g.fillRect(x, Math.max(0, y - 18), g.measureText(label).width + 8, 18);
       g.fillStyle = "#101317"; g.fillText(label, x + 4, Math.max(13, y - 5));
     }
-  } catch (e) { $("camTag").textContent = "Cannot reach the Pi for the camera."; }
+    c.style.display = "block"; snapShown = s.t;
+  };
+  pic.src = r.image;
 }
 pollCam();
 
