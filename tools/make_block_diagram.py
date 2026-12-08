@@ -40,14 +40,14 @@ group(660,380,590,270,"Home network (reference set-up)")
 # rover blocks
 block(60,135,190,62,"Battery",["2S Li-ion, 7.4 V, 4000 mAh"])
 block(60,245,190,62,"Smart Car Shield V3.0",["Connectors, power switch"])
-block(290,215,310,150,"UNO R3 (ATmega328P, 16 MHz)",["Rover firmware","Forward refusal under 15 cm","Link-loss stop after 3 s","Hardware watchdog: motors off in 1 s"],"safe")
+block(290,215,310,150,"UNO R3 (ATmega328P, 16 MHz)",["Body (rover firmware)","Forward refusal under 15 cm","Link-loss stop after 3 s","Hardware watchdog: motors off in 1 s"],"safe")
 block(420,125,180,62,"BT16 module",["Bluetooth LE, UART 9600"])
 block(60,420,190,62,"L298N motor driver",["Two H-bridges, PWM"])
 block(60,545,190,62,"4 DC gear motors",["Paired per side (skid steer)"])
 block(290,420,170,80,"Distance sensor",["HC-SR04 ultrasonic","on SG90 servo (sweep)"])
 block(480,420,120,80,"Line tracker",["3 downward","IR sensors"])
 
-block(290,525,310,105,"Camera phone (optional)",["Old Android phone, camera page","Own battery, no wiring to the rover","Sees and advises, never drives"],"adv")
+block(290,525,310,105,"Camera phone (optional)",["Eye: old Android phone, camera page","Own battery, no wiring to the rover","Sees and advises, never drives"],"adv")
 line([(600,585),(680,585)],"wireless","end")
 label(645,572,"IF-C",size=12)
 
@@ -70,14 +70,14 @@ line([(600,330),(615,330),(615,721),(600,721)],"dev","both")
 label(615,672,"USB, IF-L",size=12)
 
 # operator
-block(680,135,260,180,"Android phone, Chrome",["Operator console (web page)","Sim, Cam and Radar views","Telemetry, data log","Plan (open loop), Goal (closed loop)","STOP always available"])
+block(680,135,260,180,"Android phone, Chrome",["Console (control web page)","Sim, Cam and Radar views","Telemetry, data log","Plan (open loop), Goal (closed loop)","STOP always available"])
 line([(600,150),(680,150)],"wireless","both")
 label(640,140,"IF-B",size=12)
 t(640,172,"BLE",11.5,600,INK,"middle"); t(640,187,"~10 m",11.5,400,DIM,"middle")
 t(640,207,"carries",11.5,400,DIM,"middle"); t(640,222,"IF-L",11.5,400,DIM,"middle")
 
 # home network
-block(680,430,260,170,"Raspberry Pi 5 (16 GB)",["Serves the page","Guard: command whitelist,","value clamps, forward","block under 25 cm,","camera veto (stop only)"],"safe")
+block(680,430,260,170,"Raspberry Pi 5 (16 GB)",["Brain: serves the page","Guard: command whitelist,","value clamps, forward","block under 25 cm,","camera veto (stop only)"],"safe")
 block(970,430,260,170,"Mac mini (M4, 24 GB)",["Ollama, Gemma 8B: plans,","next step, picture reading","Object detector (YOLO)","Advisory only, untrusted"],"adv")
 line([(922,315),(922,430)],"wireless","both")
 label(915,360,"IF-H  HTTP over Wi-Fi",size=12,anchor="end")

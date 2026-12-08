@@ -11,11 +11,11 @@ from the rover's real sensor readings. The page version is called **ROVER1**. No
 
 | Part | Code |
 |---|---|
-| Rover firmware (reflexes, watchdogs, sensor sweep) | `sketches/robo_car/` |
-| Phone page (operator console) | `web/index.html`, `web/garden_art.js` |
-| Page server and guard on the Pi | `pi/serve_nocache.py`, `pi/robo_llm.py` |
+| Body: rover firmware (reflexes, watchdogs, sensor sweep) | `sketches/robo_car/` |
+| Console: control page (phone or desktop) | `web/index.html`, `web/garden_art.js` |
+| Brain: page server, guard and find logic on the Pi | `pi/serve_nocache.py`, `pi/robo_llm.py` |
 | Offline model | Ollama on the Mac mini (any computer with about 16 GB works) |
-| Camera page (optional) | `web/eye.html` on an old Android phone riding on the rover |
+| Eye: camera page (optional) | `web/eye.html` on an old Android phone riding on the rover |
 
 The model is never trusted alone: the guard and the rover's own reflexes bound everything it proposes
 (details: `docs/ROVER1-Systems-Engineering-Notes.md`, section 3).

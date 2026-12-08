@@ -21,7 +21,7 @@
 <text x="74" y="292" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Connectors, power switch</text>
 <rect x="290" y="215" width="310" height="150" rx="9" fill="#fff" stroke="#1b1f24" stroke-width="3.2"/>
 <text x="304" y="240" font-size="15" font-weight="700" fill="#1b1f24" text-anchor="start">UNO R3 (ATmega328P, 16 MHz)</text>
-<text x="304" y="262" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Rover firmware</text>
+<text x="304" y="262" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Body (rover firmware)</text>
 <text x="304" y="281" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Forward refusal under 15 cm</text>
 <text x="304" y="300" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Link-loss stop after 3 s</text>
 <text x="304" y="319" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Hardware watchdog: motors off in 1 s</text>
@@ -44,7 +44,7 @@
 <text x="494" y="486" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">IR sensors</text>
 <rect x="290" y="525" width="310" height="105" rx="9" fill="#fff" stroke="#1b1f24" stroke-width="1.6" stroke-dasharray="7 5"/>
 <text x="304" y="550" font-size="15" font-weight="700" fill="#1b1f24" text-anchor="start">Camera phone (optional)</text>
-<text x="304" y="572" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Old Android phone, camera page</text>
+<text x="304" y="572" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Eye: old Android phone, camera page</text>
 <text x="304" y="591" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Own battery, no wiring to the rover</text>
 <text x="304" y="610" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Sees and advises, never drives</text>
 <path d="M600,585 L680,585" fill="none" stroke="#1b1f24" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#ah)"/>
@@ -74,7 +74,7 @@
 <text x="615" y="672" font-size="12" font-weight="600" fill="#1b1f24" text-anchor="middle">USB, IF-L</text>
 <rect x="680" y="135" width="260" height="180" rx="9" fill="#fff" stroke="#1b1f24" stroke-width="1.4"/>
 <text x="694" y="160" font-size="15" font-weight="700" fill="#1b1f24" text-anchor="start">Android phone, Chrome</text>
-<text x="694" y="182" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Operator console (web page)</text>
+<text x="694" y="182" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Console (control web page)</text>
 <text x="694" y="201" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Sim, Cam and Radar views</text>
 <text x="694" y="220" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Telemetry, data log</text>
 <text x="694" y="239" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Plan (open loop), Goal (closed loop)</text>
@@ -88,7 +88,7 @@
 <text x="640" y="222" font-size="11.5" font-weight="400" fill="#5b636e" text-anchor="middle">IF-L</text>
 <rect x="680" y="430" width="260" height="170" rx="9" fill="#fff" stroke="#1b1f24" stroke-width="3.2"/>
 <text x="694" y="455" font-size="15" font-weight="700" fill="#1b1f24" text-anchor="start">Raspberry Pi 5 (16 GB)</text>
-<text x="694" y="477" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Serves the page</text>
+<text x="694" y="477" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Brain: serves the page</text>
 <text x="694" y="496" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">Guard: command whitelist,</text>
 <text x="694" y="515" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">value clamps, forward</text>
 <text x="694" y="534" font-size="13" font-weight="400" fill="#5b636e" text-anchor="start">block under 25 cm,</text>
