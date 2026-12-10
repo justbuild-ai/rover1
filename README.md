@@ -7,6 +7,12 @@ the questions that matter in space, defense and autonomy programs. How do you le
 physical system without trusting it? What should stay deterministic on board? What happens when the link drops
 or is delayed? How do you document and verify interfaces so someone else can pick the system up?
 
+| The rover | From behind |
+|---|---|
+| ![ROVER1 from the front: ultrasonic sensor on its servo, the Nexus 5 Eye on a pole behind it](docs/photos/rover1-front-sensor-and-eye-2026-12-10.jpg) | ![ROVER1 from behind: UNO board with shield, BT16 Bluetooth module, battery, and the Eye showing its camera page](docs/photos/rover1-three-quarter-rear-2026-12-10.jpg) |
+
+*The real rover: an ELEGOO kit car with an old Nexus 5 phone as its camera (the Eye).*
+
 | Surface view | Radar view |
 |---|---|
 | ![Garden scene drawn from live sensor readings](web/ROVER1-Surface-View.png) | ![Radar sweep of sensor echoes with distance rings](web/ROVER1-Radar-View.png) |
