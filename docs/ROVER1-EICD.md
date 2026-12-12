@@ -297,7 +297,7 @@ angle changed by 5 cm or more while at least three angles see something, or when
 | `GET /ask/health` | – | `{"ok": bool, "model": text, "version": text}` |
 | `POST /ask` | `{"text": text}`, ≤ 2000 bytes | `{"commands": [text], "reply": text, "ms": int}`; commands are whitelisted IF-L commands plus `wait N` |
 | `POST /act` | `{"goal": text, "scan": {angle: cm}, "in_path": int, "history": [text, ≤ 10]}`, ≤ 4000 bytes | `{"action": "fwd"\|"back"\|"left"\|"right"\|"done", "why": text, "obs": object, "camera": [object] or "off", "ms": int}`, plus `"found": label` or `"veto": true` when those apply (10.4). `fwd` becomes `done` when `in_path` ≤ 25 cm |
-| `POST /see` (IF-C) | `{"image": JPEG base64, optional data: prefix}`, ≤ 1.5 MB | `{"ahead": text, "clear": bool, "suggest": "fwd"\|"left"\|"right"\|"back"\|"none", "why": text, "ms": int, "objects": [{"label", "conf", "box": [x1, y1, x2, y2] as 0–1 of the picture}], "yolo_ms": int or null}`. `suggest` is never `fwd` when `clear` is false. The detector answers at once (about 0.3 s); `ahead`, `clear`, `suggest` and `why` come from the model, which runs in the background at most every 3 s and is used only while its picture is under 5 s old (otherwise `clear` is null) |
+| `POST /see` (IF-C) | `{"image": JPEG base64, optional data: prefix}`, ≤ 1.5 MB | `{"ahead": text, "clear": bool, "suggest": "fwd"\|"left"\|"right"\|"back"\|"none", "why": text, "ms": int, "objects": [{"label", "conf", "box": [x1, y1, x2, y2] as 0–1 of the picture, optional "mask" (10.3)}], "yolo_ms": int or null}`. `suggest` is never `fwd` when `clear` is false. The detector answers at once (about 0.3 s); `ahead`, `clear`, `suggest` and `why` come from the model, which runs in the background at most every 3 s and is used only while its picture is under 5 s old (otherwise `clear` is null) |
 | `POST /frame` (IF-C) | `{"image": "data:image/jpeg;base64,…"}` | `{"ok": bool}`. Newest frame for the Cam view, kept in memory only and replaced by the next |
 | `GET /frame/latest` | – | `{"image": text or null, "age_ms": int or null, "see": last /see answer with its time}` |
 | `GET /frame/analysed` | – | `{"image": text or null, "see": last /see answer}`: the exact picture that answer came from (memory only), so its boxes can be drawn where they belong |
@@ -322,8 +322,12 @@ detector, and the camera answers come from the model alone.
 
 | Request | Body | Response |
 |---|---|---|
-| `POST /detect` | `{"image": JPEG base64}` | `{"objects": [{"label": text, "conf": 0–1, "box": [x1, y1, x2, y2] as 0–1}], "ms": int}`; on failure `{"objects": [], "error": text}` |
+| `POST /detect` | `{"image": JPEG base64}` | `{"objects": [{"label": text, "conf": 0–1, "box": [x1, y1, x2, y2] as 0–1, optional "mask": [[x, y], …] as 0–1}], "ms": int}`; on failure `{"objects": [], "error": text}` |
 | `GET /health` | – | `{"ok": true, "model": text}` |
+
+`mask` is the object's outline from a segmentation model (for example YOLO11m-seg), at most 80 points; a plain
+detector leaves it out. The helper clamps it and passes it through `/see` for drawing only: driving and the veto use
+the box alone.
 
 The helper waits at most 3 s and treats any failure as "no objects". It drops labels that cannot be indoors and
 that the rover's own chassis triggers (`IGNORE_LABELS` in `pi/robo_llm.py`). Any service returning this JSON

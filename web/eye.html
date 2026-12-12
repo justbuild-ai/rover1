@@ -57,7 +57,7 @@
     <h1>Tap Start to turn on the camera</h1>
     <p>Pictures go to the offline model on the home network. Nothing is sent to the rover. While running, tap the
       picture to show the buttons.</p>
-    <small>ROVER1 Eye 0.8.0 · see only: suggestions are shown, never driven</small>
+    <small>ROVER1 Eye 0.9.0 · see only: suggestions are shown, never driven</small>
   </div>
   <div class="controls" id="controls">
     <button id="flip" aria-label="Switch camera"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"
@@ -79,7 +79,7 @@
   try { facing = localStorage.getItem('eyeFacing') || 'environment'; } catch (e) {}
   try { every = parseInt(localStorage.getItem('eyeEvery'), 10) || 1000; } catch (e) {}
   function flipLabel() { el('flip').setAttribute('aria-label', facing === 'user' ? 'Front camera, tap for back' : 'Back camera, tap for front'); }
-  function everyLabel() { el('every').textContent = (every / 1000) + ' s'; }
+  function everyLabel() { el('every').textContent = every < 1000 ? 'Live' : (every / 1000) + ' s'; }
 
   // Status line: what is ahead, the suggested move, and red when the way is blocked.
   function show(ahead, why, suggest, clear) {
@@ -110,6 +110,13 @@
     var g = c.getContext('2d'), w = c.width, h = c.height;
     g.drawImage(canvas, 0, 0, w, h);
     g.lineWidth = 2; g.font = 'bold 13px sans-serif';
+    for (var m = 0; m < objs.length; m++) {   // outlines first (segmentation detector only), boxes on top
+      var pts = objs[m].mask;
+      if (!pts || pts.length < 3) { continue; }
+      g.beginPath(); g.moveTo(pts[0][0] * w, pts[0][1] * h);
+      for (var k = 1; k < pts.length; k++) { g.lineTo(pts[k][0] * w, pts[k][1] * h); }
+      g.closePath(); g.fillStyle = 'rgba(255,210,63,0.35)'; g.fill();
+    }
     for (var i = 0; i < objs.length; i++) {
       var b = objs[i].box, x = b[0] * w, y = b[1] * h;
       var label = objs[i].label + ' ' + Math.round(objs[i].conf * 100) + '%';
@@ -235,7 +242,8 @@
   el('toggle').onclick = function (e) { e.stopPropagation(); if (running) { stop(); } else { start(); } };
   el('every').onclick = function (e) {
     e.stopPropagation();
-    every = every === 1000 ? 2000 : (every === 2000 ? 4000 : 1000);
+    // Live: the next picture goes as soon as the last answer is back (about 3 a second with the Mac detector).
+    every = every === 1000 ? 2000 : (every === 2000 ? 4000 : (every === 4000 ? 100 : 1000));
     try { localStorage.setItem('eyeEvery', String(every)); } catch (err) {}
     everyLabel(); showControls();
   };

@@ -3,6 +3,11 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## Helper 1.10.0, Page 1.9.0, Eye page 0.9.0: object outlines (2026-12-12)
+- The detector may now send each object's outline (`mask`) from a segmentation model such as YOLO11m-seg on the Mac mini. The helper checks it and passes it on; the camera phone and the console shade the outline under the box. Outlines are for display only: driving and the veto still use the box.
+- Camera page: new "Live" setting after 4 s. The next picture goes as soon as the last answer is back, so the console's analysed picture updates about 3 times a second instead of once.
+- Considered and not chosen: the Pi's Hailo-8L. It stays at home like the Mac, so frames make the same Wi-Fi trip, and YOLO11m-seg would need compiling with Hailo's tools. It fits a computer riding on the rover later.
+
 ## Helper 1.9.0: find roams instead of spinning (2026-12-07)
 - A find circled the room (8 turns), drove one step, then circled again, so about 90% of a 20-step run was turning (ISS-022). Now it circles once, then roams forward while the sensor reads 60 cm or more and turns toward the more open side only at an obstacle. A camera veto while roaming turns instead of ending the run. With no fresh camera picture a find stops and says so, instead of letting the model guess. No page or firmware change.
 

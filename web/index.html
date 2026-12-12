@@ -310,7 +310,7 @@
     </div>
     <div class="surface"><canvas id="surfaceCanvas" aria-label="Simulated surface view built from the rover's sensor"></canvas>
       <span class="tag" id="surfaceTag">Simulated from sensor data</span></div>
-    <div class="cam"><img id="camImg" alt="Live picture from the camera phone on the rover"><canvas id="camSnap" aria-label="The picture the camera last analysed, with its labeled boxes"></canvas>
+    <div class="cam"><img id="camImg" alt="Live picture from the camera phone on the rover"><canvas id="camSnap" aria-label="The picture the camera last analysed, with its labeled boxes and outlines"></canvas>
       <span class="tag" id="camTag">Open the Eye page on the camera phone and tap Start.</span></div>
     <svg viewBox="0 0 300 168" aria-label="What the rover's sensor sees">
       <path class="wedge" d="M150 158 L19.9 82.9 A150 150 0 0 1 280.1 82.9 Z"/>
@@ -477,7 +477,7 @@ function plot(zone, cm) {
               dot.style.fill = COLOR[t]; }
 }
 
-const PAGE_VERSION = "1.8.0";   // semantic versioning; firmware and helper versions are read at runtime
+const PAGE_VERSION = "1.9.0";   // semantic versioning; firmware and helper versions are read at runtime
 const VER = { page: PAGE_VERSION, fw: null, helper: null };
 function showVersions() {
   $("versions").textContent = [`Page ${VER.page}`, VER.fw && `Rover firmware ${VER.fw}`, VER.helper && `Helper ${VER.helper}`].filter(Boolean).join(", ");
@@ -778,6 +778,11 @@ async function drawSnap() {
     c.width = 320; c.height = Math.round(320 * pic.naturalHeight / pic.naturalWidth);
     const g = c.getContext("2d"), w = c.width, h = c.height;
     g.drawImage(pic, 0, 0, w, h); g.lineWidth = 2; g.font = "bold 13px sans-serif";
+    for (const o of s.objects) {   // outlines first (segmentation detector only), boxes on top
+      if (!o.mask || o.mask.length < 3) continue;
+      g.beginPath(); o.mask.forEach(([mx, my], i) => g[i ? "lineTo" : "moveTo"](mx * w, my * h));
+      g.closePath(); g.fillStyle = "rgba(255, 210, 63, .35)"; g.fill();
+    }
     for (const o of s.objects) {
       const [a, b, cc, d] = o.box, x = a * w, y = b * h, label = `${o.label} ${Math.round(o.conf * 100)}%`;
       g.strokeStyle = "#ffd23f"; g.strokeRect(x, y, (cc - a) * w, (d - b) * h);
