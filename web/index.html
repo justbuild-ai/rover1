@@ -769,6 +769,7 @@ async function pollCam() {
 // Inset: the exact picture the last answer came from, with its boxes. The big view stays live, without boxes,
 // because boxes drawn on a newer frame land in the wrong place once the rover or camera moves.
 let snapShown = null;
+const SEG_COLOURS = ["#ff4fa3", "#3ad1ff", "#7dff5a", "#ffb02e", "#b98cff", "#ff6b4a"];
 async function drawSnap() {
   const r = await (await fetch("/frame/analysed", { cache: "no-store" })).json();
   const c = $("camSnap"), s = r.see;
@@ -778,17 +779,21 @@ async function drawSnap() {
     c.width = 320; c.height = Math.round(320 * pic.naturalHeight / pic.naturalWidth);
     const g = c.getContext("2d"), w = c.width, h = c.height;
     g.drawImage(pic, 0, 0, w, h); g.lineWidth = 2; g.font = "bold 13px sans-serif";
-    for (const o of s.objects) {   // outlines first (segmentation detector only), boxes on top
-      if (!o.mask || o.mask.length < 3) continue;
-      g.beginPath(); o.mask.forEach(([mx, my], i) => g[i ? "lineTo" : "moveTo"](mx * w, my * h));
-      g.closePath(); g.fillStyle = "rgba(255, 210, 63, .35)"; g.fill();
-    }
-    for (const o of s.objects) {
-      const [a, b, cc, d] = o.box, x = a * w, y = b * h, label = `${o.label} ${Math.round(o.conf * 100)}%`;
-      g.strokeStyle = "#ffd23f"; g.strokeRect(x, y, (cc - a) * w, (d - b) * h);
-      g.fillStyle = "#ffd23f"; g.fillRect(x, Math.max(0, y - 18), g.measureText(label).width + 8, 18);
+    // Segmentation: each object filled in its own colour with a small label (like the keyframe-and-flow demos).
+    // A plain detector (no mask) keeps the yellow box.
+    s.objects.forEach((o, n) => {
+      const seg = o.mask && o.mask.length >= 3, col = seg ? SEG_COLOURS[n % SEG_COLOURS.length] : "#ffd23f";
+      const [a, b, cc, d] = o.box, label = `${o.label} ${Math.round(o.conf * 100)}%`;
+      let x = a * w, y = b * h;
+      if (seg) {
+        g.beginPath(); o.mask.forEach(([mx, my], i) => g[i ? "lineTo" : "moveTo"](mx * w, my * h)); g.closePath();
+        g.globalAlpha = .45; g.fillStyle = col; g.fill(); g.globalAlpha = 1; g.strokeStyle = col; g.stroke();
+        const top = o.mask.reduce((p, q) => (q[1] < p[1] ? q : p)); x = top[0] * w - 20; y = top[1] * h;
+      } else { g.strokeStyle = col; g.strokeRect(x, y, (cc - a) * w, (d - b) * h); }
+      x = Math.max(0, Math.min(x, w - g.measureText(label).width - 8));
+      g.fillStyle = col; g.fillRect(x, Math.max(0, y - 18), g.measureText(label).width + 8, 18);
       g.fillStyle = "#101317"; g.fillText(label, x + 4, Math.max(13, y - 5));
-    }
+    });
     c.style.display = "block"; snapShown = s.t;
   };
   pic.src = r.image;

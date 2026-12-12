@@ -4,7 +4,7 @@ Each release lists the version of every part. Versions follow semantic versionin
 major = incompatible change, minor = new feature, patch = fix.
 
 ## Helper 1.10.0, Page 1.9.0, Eye page 0.9.0: object outlines (2026-12-12)
-- The detector may now send each object's outline (`mask`) from a segmentation model such as YOLO11m-seg on the Mac mini. The helper checks it and passes it on; the camera phone and the console shade the outline under the box. Outlines are for display only: driving and the veto still use the box.
+- The detector may now send each object's outline (`mask`) from a segmentation model such as YOLO11m-seg on the Mac mini. The helper checks it and passes it on; the camera phone and the console fill each object in its own colour with a small label, instead of a box (a plain detector still gets yellow boxes). Outlines are for display only: driving and the veto still use the box.
 - Camera page: new "Live" setting after 4 s. The next picture goes as soon as the last answer is back, so the console's analysed picture updates about 3 times a second instead of once.
 - Considered and not chosen: the Pi's Hailo-8L. It stays at home like the Mac, so frames make the same Wi-Fi trip, and YOLO11m-seg would need compiling with Hailo's tools. It fits a computer riding on the rover later.
 

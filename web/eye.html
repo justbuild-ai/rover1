@@ -110,19 +110,24 @@
     var g = c.getContext('2d'), w = c.width, h = c.height;
     g.drawImage(canvas, 0, 0, w, h);
     g.lineWidth = 2; g.font = 'bold 13px sans-serif';
-    for (var m = 0; m < objs.length; m++) {   // outlines first (segmentation detector only), boxes on top
-      var pts = objs[m].mask;
-      if (!pts || pts.length < 3) { continue; }
-      g.beginPath(); g.moveTo(pts[0][0] * w, pts[0][1] * h);
-      for (var k = 1; k < pts.length; k++) { g.lineTo(pts[k][0] * w, pts[k][1] * h); }
-      g.closePath(); g.fillStyle = 'rgba(255,210,63,0.35)'; g.fill();
-    }
+    // Segmentation: each object filled in its own colour with a small label; a plain detector keeps the yellow box.
+    var cols = ['#ff4fa3', '#3ad1ff', '#7dff5a', '#ffb02e', '#b98cff', '#ff6b4a'];
     for (var i = 0; i < objs.length; i++) {
-      var b = objs[i].box, x = b[0] * w, y = b[1] * h;
-      var label = objs[i].label + ' ' + Math.round(objs[i].conf * 100) + '%';
-      g.strokeStyle = '#ffd23f'; g.strokeRect(x, y, (b[2] - b[0]) * w, (b[3] - b[1]) * h);
+      var o = objs[i], b = o.box, pts = o.mask, seg = pts && pts.length >= 3;
+      var col = seg ? cols[i % cols.length] : '#ffd23f', x = b[0] * w, y = b[1] * h;
+      var label = o.label + ' ' + Math.round(o.conf * 100) + '%';
+      if (seg) {
+        var top = pts[0];
+        g.beginPath(); g.moveTo(pts[0][0] * w, pts[0][1] * h);
+        for (var k = 1; k < pts.length; k++) { g.lineTo(pts[k][0] * w, pts[k][1] * h); if (pts[k][1] < top[1]) { top = pts[k]; } }
+        g.closePath(); g.globalAlpha = 0.45; g.fillStyle = col; g.fill(); g.globalAlpha = 1;
+        g.strokeStyle = col; g.stroke(); x = top[0] * w - 20; y = top[1] * h;
+      } else {
+        g.strokeStyle = col; g.strokeRect(x, y, (b[2] - b[0]) * w, (b[3] - b[1]) * h);
+      }
       var tw = g.measureText(label).width + 8;
-      g.fillStyle = '#ffd23f'; g.fillRect(x, Math.max(0, y - 18), tw, 18);
+      x = Math.max(0, Math.min(x, w - tw));
+      g.fillStyle = col; g.fillRect(x, Math.max(0, y - 18), tw, 18);
       g.fillStyle = '#101317'; g.fillText(label, x + 4, Math.max(13, y - 5));
     }
     c.style.display = 'block';
