@@ -108,6 +108,8 @@
   .cam .tag b { color: #fff; }
   .cam #camSnap { position: absolute; top: 8px; right: 8px; left: auto; bottom: auto; width: 46%; height: auto;
                   border: 2px solid #ffd23f; border-radius: 8px; display: none; }
+  /* Live rate on the camera phone: the analysed picture with its outlines fills the view */
+  .cam #camSnap.big { inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; }
   .surface { position: relative; }
   .surface canvas { display: block; width: 100%; height: 230px; border-radius: 16px; background: #000; }
   .surface .tag { position: absolute; left: 10px; bottom: 8px; font-size: 11px; color: rgba(242, 243, 245, .7); }
@@ -477,7 +479,7 @@ function plot(zone, cm) {
               dot.style.fill = COLOR[t]; }
 }
 
-const PAGE_VERSION = "1.9.0";   // semantic versioning; firmware and helper versions are read at runtime
+const PAGE_VERSION = "1.10.0";   // semantic versioning; firmware and helper versions are read at runtime
 const VER = { page: PAGE_VERSION, fw: null, helper: null };
 function showVersions() {
   $("versions").textContent = [`Page ${VER.page}`, VER.fw && `Rover firmware ${VER.fw}`, VER.helper && `Helper ${VER.helper}`].filter(Boolean).join(", ");
@@ -753,7 +755,7 @@ document.addEventListener("keydown", e => {
 });
 // Cam view: newest frame from the camera phone (via the Pi), with the detector's labeled boxes
 async function pollCam() {
-  setTimeout(pollCam, 700);
+  setTimeout(pollCam, camLive ? 250 : 700);
   if (($("scope").dataset.view !== "cam" && !DESKTOP.matches) || document.hidden) return;
   try {
     const r = await (await fetch("/frame/latest", { cache: "no-store" })).json();
@@ -766,22 +768,26 @@ async function pollCam() {
     if (s && s.t !== snapShown) drawSnap();   // new answer: fetch the picture it came from
   } catch (e) { $("camTag").textContent = "Cannot reach the Pi for the camera."; }
 }
-// Inset: the exact picture the last answer came from, with its boxes. The big view stays live, without boxes,
-// because boxes drawn on a newer frame land in the wrong place once the rover or camera moves.
-let snapShown = null;
+// Inset: the exact picture the last answer came from, with its outlines or boxes. At slow rates the big view stays
+// live without them, because outlines drawn on a newer frame land in the wrong place once the rover or camera moves.
+// At the Eye's Live rate (the answer says live) the analysed pictures come fast enough to be the big view.
+let snapShown = null, camLive = false;
 const SEG_COLOURS = ["#ff4fa3", "#3ad1ff", "#7dff5a", "#ffb02e", "#b98cff", "#ff6b4a"];
 async function drawSnap() {
   const r = await (await fetch("/frame/analysed", { cache: "no-store" })).json();
   const c = $("camSnap"), s = r.see;
-  if (!r.image || !s || !(s.objects || []).length) { c.style.display = "none"; snapShown = s && s.t; return; }
+  camLive = !!(s && s.live);
+  c.classList.toggle("big", camLive);
+  if (!r.image || !s || (!camLive && !(s.objects || []).length)) { c.style.display = "none"; snapShown = s && s.t; return; }
   const pic = new Image();
   pic.onload = () => {
-    c.width = 320; c.height = Math.round(320 * pic.naturalHeight / pic.naturalWidth);
-    const g = c.getContext("2d"), w = c.width, h = c.height;
-    g.drawImage(pic, 0, 0, w, h); g.lineWidth = 2; g.font = "bold 13px sans-serif";
+    const W = camLive ? 640 : 320;
+    c.width = W; c.height = Math.round(W * pic.naturalHeight / pic.naturalWidth);
+    const g = c.getContext("2d"), w = c.width, h = c.height, fs = camLive ? 18 : 13, lh = fs + 5;
+    g.drawImage(pic, 0, 0, w, h); g.lineWidth = camLive ? 3 : 2; g.font = `bold ${fs}px sans-serif`;
     // Segmentation: each object filled in its own colour with a small label (like the keyframe-and-flow demos).
     // A plain detector (no mask) keeps the yellow box.
-    s.objects.forEach((o, n) => {
+    (s.objects || []).forEach((o, n) => {
       const seg = o.mask && o.mask.length >= 3, col = seg ? SEG_COLOURS[n % SEG_COLOURS.length] : "#ffd23f";
       const [a, b, cc, d] = o.box, label = `${o.label} ${Math.round(o.conf * 100)}%`;
       let x = a * w, y = b * h;
@@ -791,8 +797,8 @@ async function drawSnap() {
         const top = o.mask.reduce((p, q) => (q[1] < p[1] ? q : p)); x = top[0] * w - 20; y = top[1] * h;
       } else { g.strokeStyle = col; g.strokeRect(x, y, (cc - a) * w, (d - b) * h); }
       x = Math.max(0, Math.min(x, w - g.measureText(label).width - 8));
-      g.fillStyle = col; g.fillRect(x, Math.max(0, y - 18), g.measureText(label).width + 8, 18);
-      g.fillStyle = "#101317"; g.fillText(label, x + 4, Math.max(13, y - 5));
+      g.fillStyle = col; g.fillRect(x, Math.max(0, y - lh), g.measureText(label).width + 8, lh);
+      g.fillStyle = "#101317"; g.fillText(label, x + 4, Math.max(fs, y - 5));
     });
     c.style.display = "block"; snapShown = s.t;
   };

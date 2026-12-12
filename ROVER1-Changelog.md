@@ -3,6 +3,9 @@
 Each release lists the version of every part. Versions follow semantic versioning (major.minor.patch):
 major = incompatible change, minor = new feature, patch = fix.
 
+## Helper 1.11.0, Page 1.10.0, Eye page 0.10.0: outlines on the big view at the Live rate (2026-12-12)
+- First test: the outlines showed only in the small inset. At the Live rate they now go on the big view: on the camera phone over the live video (about 0.2 s behind it), and on the console the analysed pictures themselves fill the view (about 3 a second). At 1, 2 and 4 s the inset stays, because outlines on a newer frame would land in the wrong place. The Eye tells the helper when it is at the Live rate, and answer times now carry milliseconds so the console sees every answer.
+
 ## Helper 1.10.0, Page 1.9.0, Eye page 0.9.0: object outlines (2026-12-12)
 - The detector may now send each object's outline (`mask`) from a segmentation model such as YOLO11m-seg on the Mac mini. The helper checks it and passes it on; the camera phone and the console fill each object in its own colour with a small label, instead of a box (a plain detector still gets yellow boxes). Outlines are for display only: driving and the veto still use the box.
 - Camera page: new "Live" setting after 4 s. The next picture goes as soon as the last answer is back, so the console's analysed picture updates about 3 times a second instead of once.
