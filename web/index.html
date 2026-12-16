@@ -394,7 +394,7 @@
 
   <div class="msg" id="msg"></div>
   <div class="msg" id="diag"></div>
-  <p class="versions" id="versions">Page 1.0.0</p>
+  <p class="versions" id="versions">Console 1.0.0</p>
 </main>
 
 <dialog class="tl" id="telem" aria-labelledby="tlTitle">
@@ -419,7 +419,7 @@
       <dl class="tl-grid"><dt>Left, middle, right</dt><dd><span class="tl-bits" id="tlBits"><i>L</i><i>M</i><i>R</i></span></dd></dl>
       <p class="tl-note">Raw readings from the three downward sensors (1 = signal).</p>
     </section>
-    <section class="tl-card"><h3>Helper and model</h3><dl class="tl-grid" id="tlHelper"></dl></section>
+    <section class="tl-card"><h3>Brain and model</h3><dl class="tl-grid" id="tlHelper"></dl></section>
     <section class="tl-card"><h3>Not measured on this hardware</h3>
       <p class="tl-note">Battery voltage, motor current, board temperature and Bluetooth signal strength. The boards have no sensors for the first three, and browsers do not expose the last.</p>
     </section>
@@ -479,10 +479,10 @@ function plot(zone, cm) {
               dot.style.fill = COLOR[t]; }
 }
 
-const PAGE_VERSION = "1.10.0";   // semantic versioning; firmware and helper versions are read at runtime
+const PAGE_VERSION = "1.10.0";   // semantic versioning; Console version; Body (firmware) and Brain (Pi helper) versions are read at runtime
 const VER = { page: PAGE_VERSION, fw: null, helper: null };
 function showVersions() {
-  $("versions").textContent = [`Page ${VER.page}`, VER.fw && `Rover firmware ${VER.fw}`, VER.helper && `Helper ${VER.helper}`].filter(Boolean).join(", ");
+  $("versions").textContent = [`Console ${VER.page}`, VER.fw && `Body ${VER.fw}`, VER.helper && `Brain ${VER.helper}`].filter(Boolean).join(", ");
 }
 let MISSIONS = { rover1: { name: "ROVER1", label: "Garden", dir: "garden", rock: "obstacle", n: 6, look: "garden", art: "garden" } };
 
@@ -1221,7 +1221,7 @@ const telem = (() => {
     rows("tlHealth", diag ? [["Chip temperature", diag.temp + " °C (approximate)"], ["5 V supply", (diag.vcc / 1000).toFixed(2) + " V"],
       ["Main loop rate", diag.loop + " Hz"], ["Free memory", diag.ram + " of 2048 bytes"], ["Uptime", up],
       ["Clock", diag.clock + " MHz"], ["Last reset", diag.cause || bootCause || "–"], ["Updated", ago(diag.at)]]
-      : [["Status", VER.fw && !/^1\.[01]\./.test(VER.fw) ? "Waiting for the first report" : "Needs rover firmware 1.2.0 or later"]]);
+      : [["Status", VER.fw && !/^1\.[01]\./.test(VER.fw) ? "Waiting for the first report" : "Needs Body 1.2.0 or later"]]);
     rows("tlSensor", [["Left", cm(last.left)], ["Ahead", cm(last.ahead)], ["Right", cm(last.right)],
       ["Nearest in last sweep", nearest ? `${nearest[1]} cm at ${nearest[0]}°` : "–"], ["Last sweep", ago(scanAt)]]);
     motor("L", last.pwm && last.pwm[0]); motor("R", last.pwm && last.pwm[1]);

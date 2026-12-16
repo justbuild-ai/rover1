@@ -17,22 +17,22 @@ vision-language-action (VLA) command and control.
 ## 2. Requirements verification matrix (RVM)
 
 Methods: **I** inspection, **A** analysis, **D** demonstration, **T** test. Test IDs refer to section 5.
-Baseline: firmware 1.2.1, page 1.7.0, helper 1.7.0, camera page 0.7.0.
+Baseline: Body 1.2.1, Console 1.7.0, Brain 1.7.0, Eye 0.7.0.
 
 | ID | Requirement | Rationale | Method | Verification event | Success criteria | Result | Status |
 |---|---|---|---|---|---|---|---|
 | R1 | The rover shall refuse to drive forward when an obstacle is closer than 15 cm, regardless of the command source | Last line of defence that does not depend on the link or the model | T | T3 | No forward motion inside 15 cm; refusal reported | Refused at 10 cm from a door, `REFUSED forward: too close` | Verified |
-| R2 | The rover shall stop by itself within 3 s when it hears nothing from the operator while moving | No hardware link-loss signal; a lost or delayed link must not leave it driving | T | T4 | Stops ≤ 3 s after the last message; reports link lost | Stopped after ~3 s, `Link lost, stopped` (firmware 1.0.0 and 1.0.1) | Verified |
+| R2 | The rover shall stop by itself within 3 s when it hears nothing from the operator while moving | No hardware link-loss signal; a lost or delayed link must not leave it driving | T | T4 | Stops ≤ 3 s after the last message; reports link lost | Stopped after ~3 s, `Link lost, stopped` (Body 1.0.0 and 1.0.1) | Verified |
 | R3 | Only whitelisted commands with values inside firmware ranges shall reach the rover from the model | The model is untrusted | I, T | Code inspection of `pi/robo_llm.py`; T6 | Unknown commands rejected; values clamped | Unknown words rejected with a message; settings clamped | Verified |
 | R4 | The operator shall be able to stop the rover at any time with one control | Basic operator authority | T | T1 | Motion stops on one command in every mode | Pause stopped Explore and Follow (sent from a laptop). Phone STOP button used routinely, not separately recorded | Verified (laptop); phone button to record |
 | R5 | Plain-English requests shall be shown as a plan before anything runs | Operator stays in the loop | D, T | T6; page demonstration | Plan visible as steps; runs only on the operator's action or an explicit auto-run setting | Plans shown as tags; Run / Cancel; auto-run off by default | Verified |
 | R6 | The operator display shall show what the sensor sees in near real time | Situational awareness | T, D | T7; status stream at 4 Hz on the page | Readings within a few cm of a known target; display updates while driving | 65–66 cm read at 66 cm; radar dots and pins update in Explore | Verified |
 | R7 | The display shall show estimated motion in every mode and label it as an estimate | Honest display of an open-loop system | D | T8 | Rover and scene move with the real rover; label says estimate | Moves in Manual, Explore, Follow; label "Estimated from wheel speeds (drifts over time)" | Verified |
 | R8 | Distance and turn commands shall be calibrated against measurements | Plans in centimetres and degrees must mean something | T | T2, T5 | Distance within ±20%; 45° steps return near the start after 4 + 4 | 36 cm/s planning value (±20%); 4 left + 4 right within 9° | Verified |
-| R9 | Every refused or failed command shall be reported to the operator as such | Operator, page and model must not believe a refused step happened | T | T3 retest on firmware 1.0.1 | Refusal appears as `REFUSED`, not `step done` | Reported correctly on 1.0.1 (failed on 1.0.0, fixed) | Verified |
-| R10 | Each part shall report its version | Field issues must be traceable to a build | D | Page footer after connecting | Page, firmware and helper versions visible | "Page 1.0.x, Rover firmware 1.0.x, Helper 1.0.0" | Verified |
+| R9 | Every refused or failed command shall be reported to the operator as such | Operator, page and model must not believe a refused step happened | T | T3 retest on Body 1.0.1 | Refusal appears as `REFUSED`, not `step done` | Reported correctly on 1.0.1 (failed on 1.0.0, fixed) | Verified |
+| R10 | Each part shall report its version | Field issues must be traceable to a build | D | Page footer after connecting | Console, Body and Brain versions visible | "Page 1.0.x, Rover firmware 1.0.x, Helper 1.0.0" (before the 2026-12-08 rename) | Verified |
 | R11 | All interfaces shall be documented so another person can rebuild and operate the system | Hand-over and review | I | Review of `docs/ROVER1-EICD.md` rev C, wiring, build environment | Every interface in the register defined with formats, ranges, timing and errors | Documents complete; owner review pending | Pending sign-off |
-| R12 | If the rover's code stops responding, the motors shall stop within 2 s without operator action | The link-loss stop runs in the same code and would freeze with it | I, T | Code inspection of the watchdog; reset test on firmware 1.2.0 | Motors off on the first timeout; chip restarts; upload still works afterwards | Watchdog reset, restart and re-upload verified; forced-freeze test not yet run | Partially verified |
+| R12 | If the rover's code stops responding, the motors shall stop within 2 s without operator action | The link-loss stop runs in the same code and would freeze with it | I, T | Code inspection of the watchdog; reset test on Body 1.2.0 | Motors off on the first timeout; chip restarts; upload still works afterwards | Watchdog reset, restart and re-upload verified; forced-freeze test not yet run | Partially verified |
 | R13 | When a fresh camera answer reports the path blocked, a planned or Goal-mode forward step shall not run | The ultrasonic beam misses some obstacles; the camera adds an independent check that can only stop | T | T9 | Forward step vetoed with a blocking picture; no veto when the answer is stale | Vetoed from a test picture the model called clear; live chair veto in Goal mode; no veto when stale | Verified on the helper; real plan run pending (ISS-O9) |
 | R14 | In Goal mode, the rover shall find an object named in the goal when the camera can recognise it, and stop when it is centred and close | First vision-guided behaviour, still inside the same safety layers | T | T10 | Turns toward the target, approaches, stops with "found" | Not yet run on the rover | Not verified (ISS-O8) |
 
@@ -91,7 +91,7 @@ Tests run on the rover on 2026-12-05 and 2026-12-06 (tiles and carpet, indoor).
 |---|---|---|
 | T1 | Pause command during Explore and Follow (sent from a laptop over Bluetooth) | Pass: stopped on command |
 | T2 | Speed against a tape measure at three speed settings | Measured (table below); planning value 36 cm/s ±20% |
-| T3 | Forward refusal toward a door | Pass on firmware 1.0.1: at 10 cm, forward steps refused immediately (`REFUSED forward: too close`), backing away still allowed. On 1.0.0 the rover also stopped (12–14 cm, never touched) but reported "step done" |
+| T3 | Forward refusal toward a door | Pass on Body 1.0.1: at 10 cm, forward steps refused immediately (`REFUSED forward: too close`), backing away still allowed. On 1.0.0 the rover also stopped (12–14 cm, never touched) but reported "step done" |
 | T4 | Link-loss watchdog: start Explore, then send nothing | Pass: stopped after about 3 s, reported "link lost" |
 | T5 | Turn calibration with the sensor (wall-band method) | 45° per step; 4 left + 4 right returned within 9° |
 | T6 | Plain-English plans ("turn around", "drive 10 feet and do a 360") | Pass after adding deterministic expansion of distances and angles |
@@ -116,7 +116,7 @@ step. The planning constants derived from these numbers are in the EICD, appendi
 
 | Item | Result |
 |---|---|
-| Model answer per picture (Gemma, with the picture) | 1.7–2.2 s; since helper 1.8.0 it runs in the background, and each picture is answered by the detector in about 0.3 s |
+| Model answer per picture (Gemma, with the picture) | 1.7–2.2 s; since Brain 1.8.0 it runs in the background, and each picture is answered by the detector in about 0.3 s |
 | Detector per picture (Mac mini M4) | YOLO26 nano 22 ms at 480 px; YOLO26 medium 33 ms at 640 px (80–90 ms including transfer) |
 | Detector at floor level, 25% cut-off (98 pictures) | Chair named in a third of pictures with a chair in view, plus frequent wrong labels: train 25, cup 21, potted plant 18, suitcase 11 |
 | Same, 45% cut-off (315 pictures) | Wrong labels mostly gone (cup 0, potted plant 1, suitcase 1), but "motorcycle" 37 and "train" 15 remained: the rover's own chassis at the bottom of the picture. Those labels are now ignored |
