@@ -13,7 +13,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import robo_llm
 
-VERSION = "1.9.0"   # helper release (semantic versioning)
+VERSION = "1.11.0"   # Brain release (semantic versioning)
 
 LOG_MAX_BYTES = 300_000   # camera test log (text only) never grows past about 300 KB
 LATEST = {"image": None, "t": 0.0, "see": None, "see_t": 0.0, "see_image": None}
@@ -157,7 +157,8 @@ class NoCache(SimpleHTTPRequestHandler):
             n = int(self.headers.get("Content-Length", 0))
             if n <= 0 or n > robo_llm.MAX_IMAGE_B64 + 200:
                 return self.reply(413, {"ok": False})
-            img = str(json.loads(self.rfile.read(n)).get("image", ""))
+            body = json.loads(self.rfile.read(n))
+            img, live = str(body.get("image", "")), body.get("live") is True
             if not img.startswith("data:image/jpeg;base64,"):
                 return self.reply(400, {"ok": False})
             LATEST["image"], LATEST["t"] = img, time.time()
@@ -171,7 +172,8 @@ class NoCache(SimpleHTTPRequestHandler):
             n = int(self.headers.get("Content-Length", 0))
             if n <= 0 or n > robo_llm.MAX_IMAGE_B64 + 200:
                 return self.reply(413, {"ahead": "Picture missing or too large.", "suggest": "none"})
-            img = str(json.loads(self.rfile.read(n)).get("image", ""))
+            body = json.loads(self.rfile.read(n))
+            img, live = str(body.get("image", "")), body.get("live") is True
             img = img.split(",", 1)[1] if img.startswith("data:") else img
             base64.b64decode(img[:64] + "=" * (-len(img[:64]) % 4), validate=True)   # quick sanity check
             objects, yolo_ms = robo_llm.detect(img)
@@ -183,7 +185,9 @@ class NoCache(SimpleHTTPRequestHandler):
             r = {"ahead": m["ahead"] if m else ("Objects: " + ", ".join(o["label"] for o in objects) if objects else "Looking"),
                  "clear": m["clear"] if m else None, "suggest": m["suggest"] if m else "none",
                  "why": m["why"] if m else "", "ms": m["ms"] if m else 0, "objects": objects, "yolo_ms": yolo_ms}
-            LATEST["see"], LATEST["see_t"] = dict(r, t=time.strftime("%H:%M:%S")), time.time()
+            now = time.time()   # t to the millisecond: at the Live rate several answers come each second
+            LATEST["see"] = dict(r, t=time.strftime("%H:%M:%S", time.localtime(now)) + ".%03d" % (now * 1000 % 1000), live=live)
+            LATEST["see_t"] = now
             LATEST["see_image"] = "data:image/jpeg;base64," + img   # memory only, replaced by the next picture
             self.reply(200, r)
             try:   # test log: text only, no pictures are kept

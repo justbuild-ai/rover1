@@ -8,7 +8,7 @@
 | Revision | F |
 | Date | 2026-12-06 |
 | Status | Released for v1.5.0, pending owner sign-off |
-| Applies to | Rover firmware 1.2.1 (settings layout `0x5F`), phone page 1.7.1, helper 1.8.0, camera page 0.8.0 |
+| Applies to | Body 1.2.1 (settings layout `0x5F`), Console 1.7.1, Brain 1.8.0, Eye 0.8.0 |
 | Prepared by | S. Puscau, with Claude (AI-assisted) |
 | Approved by | Pending |
 
@@ -18,10 +18,10 @@
 |---|---|---|
 | A | 2026-12-05 | First issue, informal: power, pins, BLE, command protocol, settings (firmware layouts `0x5D` to `0x5F`) |
 | B | 2026-12-05 | Restructured as a formal ICD for release 1.0.0: document control, interface register, data dictionary, timing, error handling, HTTP interfaces, verification matrix. Corrected default values (turnms, trim, turnbias) and status line format (`pwm`) |
-| C | 2026-12-05 | Firmware 1.0.1: forward refusal checked before a step starts, ends the step and replies `REFUSED forward: too close` / `REFUSED forward: edge`; the event is no longer overwritten by `step done` |
-| D | 2026-12-05 | Firmware 1.2.0: hardware watchdog, `reset` and `diag` commands, `RESET` and `DIAG` lines |
+| C | 2026-12-05 | Body 1.0.1: forward refusal checked before a step starts, ends the step and replies `REFUSED forward: too close` / `REFUSED forward: edge`; the event is no longer overwritten by `step done` |
+| D | 2026-12-05 | Body 1.2.0: hardware watchdog, `reset` and `diag` commands, `RESET` and `DIAG` lines |
 | E | 2026-12-05 | One source per fact: verification evidence by test ID, open items in the issues log, measurements moved to the systems engineering notes (appendix A now lists planning constants only) |
-| F | 2026-12-06 to 07 | Optional camera (`/frame/analysed` added for helper 1.6.0): camera page (IF-C), object detector API (IF-V), new helper requests, camera veto and object finding rules (10.4). Corrected `/act`: a blocked forward step becomes `done`, not a turn |
+| F | 2026-12-06 to 07 | Optional camera (`/frame/analysed` added for Brain 1.6.0): camera page (IF-C), object detector API (IF-V), new helper requests, camera veto and object finding rules (10.4). Corrected `/act`: a blocked forward step becomes `done`, not a turn |
 
 ## 1. Scope
 
@@ -234,7 +234,7 @@ Unsolicited lines: `FW <version>` and `RESET <cause>` at start-up; `DIAG ...` ev
 A change to the settings layout requires a new `MAGIC` value, which resets settings to these defaults on the first boot.
 
 
-**Board health line (firmware 1.2.0)**
+**Board health line (Body 1.2.0)**
 
 `DIAG temp=<C> vcc=<mV> loop=<Hz> ram=<bytes> up=<s> clock=<MHz> reset: <cause>`
 
@@ -248,7 +248,7 @@ A change to the settings layout requires a new `MAGIC` value, which resets setti
 | clock | MHz | CPU clock (16, fixed crystal) |
 | reset | text | `reset command`, `watchdog (code stopped responding)`, `brown-out (supply dipped)`, `power-on`, or `power-on or reset button` when the boot code has cleared the flags |
 
-**Hardware watchdog (firmware 1.2.0):** 1 s timeout, fed by the main loop and every wait. First timeout: an
+**Hardware watchdog (Body 1.2.0):** 1 s timeout, fed by the main loop and every wait. First timeout: an
 interrupt sets both motor enables to 0. Second timeout (1 s later): chip reset, reported as
 `watchdog (code stopped responding)`.
 ## 8. Timing
@@ -297,9 +297,9 @@ angle changed by 5 cm or more while at least three angles see something, or when
 | `GET /ask/health` | – | `{"ok": bool, "model": text, "version": text}` |
 | `POST /ask` | `{"text": text}`, ≤ 2000 bytes | `{"commands": [text], "reply": text, "ms": int}`; commands are whitelisted IF-L commands plus `wait N` |
 | `POST /act` | `{"goal": text, "scan": {angle: cm}, "in_path": int, "history": [text, ≤ 10]}`, ≤ 4000 bytes | `{"action": "fwd"\|"back"\|"left"\|"right"\|"done", "why": text, "obs": object, "camera": [object] or "off", "ms": int}`, plus `"found": label` or `"veto": true` when those apply (10.4). `fwd` becomes `done` when `in_path` ≤ 25 cm |
-| `POST /see` (IF-C) | `{"image": JPEG base64, optional data: prefix}`, ≤ 1.5 MB | `{"ahead": text, "clear": bool, "suggest": "fwd"\|"left"\|"right"\|"back"\|"none", "why": text, "ms": int, "objects": [{"label", "conf", "box": [x1, y1, x2, y2] as 0–1 of the picture}], "yolo_ms": int or null}`. `suggest` is never `fwd` when `clear` is false. The detector answers at once (about 0.3 s); `ahead`, `clear`, `suggest` and `why` come from the model, which runs in the background at most every 3 s and is used only while its picture is under 5 s old (otherwise `clear` is null) |
+| `POST /see` (IF-C) | `{"image": JPEG base64, optional data: prefix, optional "live": bool}`, ≤ 1.5 MB | `{"ahead": text, "clear": bool, "suggest": "fwd"\|"left"\|"right"\|"back"\|"none", "why": text, "ms": int, "objects": [{"label", "conf", "box": [x1, y1, x2, y2] as 0–1 of the picture, optional "mask" (10.3)}], "yolo_ms": int or null}`. `suggest` is never `fwd` when `clear` is false. The detector answers at once (about 0.3 s); `ahead`, `clear`, `suggest` and `why` come from the model, which runs in the background at most every 3 s and is used only while its picture is under 5 s old (otherwise `clear` is null) |
 | `POST /frame` (IF-C) | `{"image": "data:image/jpeg;base64,…"}` | `{"ok": bool}`. Newest frame for the Cam view, kept in memory only and replaced by the next |
-| `GET /frame/latest` | – | `{"image": text or null, "age_ms": int or null, "see": last /see answer with its time}` |
+| `GET /frame/latest` | – | `{"image": text or null, "age_ms": int or null, "see": last /see answer with its time "t" (HH:MM:SS.mmm) and "live" (the Eye's Live rate)}` |
 | `GET /frame/analysed` | – | `{"image": text or null, "see": last /see answer}`: the exact picture that answer came from (memory only), so its boxes can be drawn where they belong |
 | `GET /camera/veto` | – | `{"veto": bool, "why": text, "age_ms": int or null}` (10.4) |
 | `GET /missions.json` | – | Page versions: name, scenery, optional `delayMs` |
@@ -322,8 +322,12 @@ detector, and the camera answers come from the model alone.
 
 | Request | Body | Response |
 |---|---|---|
-| `POST /detect` | `{"image": JPEG base64}` | `{"objects": [{"label": text, "conf": 0–1, "box": [x1, y1, x2, y2] as 0–1}], "ms": int}`; on failure `{"objects": [], "error": text}` |
+| `POST /detect` | `{"image": JPEG base64}` | `{"objects": [{"label": text, "conf": 0–1, "box": [x1, y1, x2, y2] as 0–1, optional "mask": [[x, y], …] as 0–1}], "ms": int}`; on failure `{"objects": [], "error": text}` |
 | `GET /health` | – | `{"ok": true, "model": text}` |
+
+`mask` is the object's outline from a segmentation model (for example YOLO11m-seg), at most 80 points; a plain
+detector leaves it out. The helper clamps it and passes it through `/see` for drawing only: driving and the veto use
+the box alone.
 
 The helper waits at most 3 s and treats any failure as "no objects". It drops labels that cannot be indoors and
 that the rover's own chassis triggers (`IGNORE_LABELS` in `pi/robo_llm.py`). Any service returning this JSON

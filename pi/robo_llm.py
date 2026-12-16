@@ -308,9 +308,25 @@ def detect(image_b64):
                                      {"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=3) as r:
             d = json.load(r)
-        return [o for o in (d.get("objects") or []) if o.get("label") not in IGNORE_LABELS][:20], d.get("ms")
+        objs = [o for o in (d.get("objects") or []) if o.get("label") not in IGNORE_LABELS][:20]
+        for o in objs:   # optional outline from a segmentation model: passed on for drawing only, never for driving
+            if "mask" in o:
+                o["mask"] = clean_mask(o["mask"])
+                if not o["mask"]:
+                    del o["mask"]
+        return objs, d.get("ms")
     except Exception:
         return [], None
+
+def clean_mask(mask, max_points=80):
+    """Outline [[x, y], ...] as 0-1 of the picture: numbers clamped and rounded, at most max_points, else []."""
+    try:
+        pts = [[min(1.0, max(0.0, round(float(x), 3))), min(1.0, max(0.0, round(float(y), 3)))] for x, y in mask]
+    except (TypeError, ValueError):
+        return []
+    if len(pts) > max_points:
+        pts = pts[::-(-len(pts) // max_points)]
+    return pts if len(pts) >= 3 else []
 
 def where(box):
     cx = (box[0] + box[2]) / 2

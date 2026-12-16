@@ -99,7 +99,7 @@ Tap **Telemetry** (next to the mission clock) for everything the boards report, 
 
 - **Link:** connection, status messages per second, time since the last one, data in and out.
 - **Rover board:** firmware version, mode, last event, speed and step settings.
-- **Board health** (firmware 1.2.0 and later): chip temperature (approximate, ±10 °C), 5 V supply, main loop
+- **Board health** (Body 1.2.0 and later): chip temperature (approximate, ±10 °C), 5 V supply, main loop
   rate, free memory, uptime, clock, and why the chip last restarted. **Reset board** restarts the chip: tap it
   twice within 3 s. The motors stop and settings are kept.
 - **Distance sensor, motors, line tracker:** live readings; motor power from −255 to 255 with estimated wheel speed.

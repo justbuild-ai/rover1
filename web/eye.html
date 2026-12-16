@@ -19,6 +19,7 @@
   /* Inset: the exact picture the last answer came from, with its boxes (the big view stays live, no boxes) */
   #snap { position: absolute; right: 8px; top: 40px; width: 44%; border: 2px solid #ffd23f; border-radius: 8px;
           display: none; pointer-events: none; }
+  #over { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
   /* One status line over the top of the picture */
   .status { position: absolute; left: 0; right: 0; top: 0; padding: 8px 12px 18px; display: flex; align-items: center;
             background: linear-gradient(rgba(0,0,0,0.72), rgba(0,0,0,0)); font-size: 15px; pointer-events: none; }
@@ -51,13 +52,14 @@
 <body>
 <div class="view" id="view">
   <video id="video" autoplay muted playsinline></video>
+  <canvas id="over" aria-label="Outlines of what the camera sees (Live rate)"></canvas>
   <canvas id="snap" aria-label="The picture last analysed, with its labeled boxes"></canvas>
   <div class="status" id="status"><span class="dot" id="dot"></span><span id="ahead">Camera off</span><span id="stat"></span></div>
   <div class="intro" id="intro">
     <h1>Tap Start to turn on the camera</h1>
     <p>Pictures go to the offline model on the home network. Nothing is sent to the rover. While running, tap the
       picture to show the buttons.</p>
-    <small>ROVER1 Eye 0.8.0 · see only: suggestions are shown, never driven</small>
+    <small>ROVER1 Eye 0.10.0 · see only: suggestions are shown, never driven</small>
   </div>
   <div class="controls" id="controls">
     <button id="flip" aria-label="Switch camera"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"
@@ -79,7 +81,7 @@
   try { facing = localStorage.getItem('eyeFacing') || 'environment'; } catch (e) {}
   try { every = parseInt(localStorage.getItem('eyeEvery'), 10) || 1000; } catch (e) {}
   function flipLabel() { el('flip').setAttribute('aria-label', facing === 'user' ? 'Front camera, tap for back' : 'Back camera, tap for front'); }
-  function everyLabel() { el('every').textContent = (every / 1000) + ' s'; }
+  function everyLabel() { el('every').textContent = every < 1000 ? 'Live' : (every / 1000) + ' s'; }
 
   // Status line: what is ahead, the suggested move, and red when the way is blocked.
   function show(ahead, why, suggest, clear) {
@@ -102,23 +104,50 @@
     try { if (f && !(document.fullscreenElement || document.webkitFullscreenElement)) { f.call(d); } } catch (e) {}
   }
 
-  // Draw the analysed picture (still in the hidden canvas) with the detector's boxes into the inset.
+  // Live rate: outlines go straight onto the big view (they lag the video by about 0.2 s). Slower rates: the inset shows
+  // the exact picture analysed, because outlines drawn on a newer frame land in the wrong place once the rover moves.
   function drawBoxes(objs) {
-    var c = el('snap');
+    var c = el('snap'), o2 = el('over'), live = every < 1000;
+    o2.getContext('2d').clearRect(0, 0, o2.width, o2.height);
     if (!objs || !objs.length) { c.style.display = 'none'; return; }
-    c.width = 320; c.height = 240;
-    var g = c.getContext('2d'), w = c.width, h = c.height;
-    g.drawImage(canvas, 0, 0, w, h);
-    g.lineWidth = 2; g.font = 'bold 13px sans-serif';
-    for (var i = 0; i < objs.length; i++) {
-      var b = objs[i].box, x = b[0] * w, y = b[1] * h;
-      var label = objs[i].label + ' ' + Math.round(objs[i].conf * 100) + '%';
-      g.strokeStyle = '#ffd23f'; g.strokeRect(x, y, (b[2] - b[0]) * w, (b[3] - b[1]) * h);
-      var tw = g.measureText(label).width + 8;
-      g.fillStyle = '#ffd23f'; g.fillRect(x, Math.max(0, y - 18), tw, 18);
-      g.fillStyle = '#101317'; g.fillText(label, x + 4, Math.max(13, y - 5));
+    if (live) {
+      c.style.display = 'none';
+      var ew = video.clientWidth, eh = video.clientHeight, vw = video.videoWidth || 4, vh = video.videoHeight || 3;
+      var k = Math.min(ew / vw, eh / vh);
+      o2.width = ew; o2.height = eh;
+      paint(o2.getContext('2d'), objs, (ew - vw * k) / 2, (eh - vh * k) / 2, vw * k, vh * k, 16);
+      return;
     }
+    c.width = 320; c.height = 240;
+    var g = c.getContext('2d');
+    g.drawImage(canvas, 0, 0, c.width, c.height);
+    paint(g, objs, 0, 0, c.width, c.height, 13);
     c.style.display = 'block';
+  }
+
+  // Segmentation: each object filled in its own colour with a small label; a plain detector keeps the yellow box.
+  var cols = ['#ff4fa3', '#3ad1ff', '#7dff5a', '#ffb02e', '#b98cff', '#ff6b4a'];
+  function paint(g, objs, ox, oy, w, h, fs) {
+    g.lineWidth = 2; g.font = 'bold ' + fs + 'px sans-serif';
+    var lh = fs + 5;
+    for (var i = 0; i < objs.length; i++) {
+      var o = objs[i], b = o.box, pts = o.mask, seg = pts && pts.length >= 3;
+      var col = seg ? cols[i % cols.length] : '#ffd23f', x = ox + b[0] * w, y = oy + b[1] * h;
+      var label = o.label + ' ' + Math.round(o.conf * 100) + '%';
+      if (seg) {
+        var top = pts[0];
+        g.beginPath(); g.moveTo(ox + pts[0][0] * w, oy + pts[0][1] * h);
+        for (var k = 1; k < pts.length; k++) { g.lineTo(ox + pts[k][0] * w, oy + pts[k][1] * h); if (pts[k][1] < top[1]) { top = pts[k]; } }
+        g.closePath(); g.globalAlpha = 0.45; g.fillStyle = col; g.fill(); g.globalAlpha = 1;
+        g.strokeStyle = col; g.stroke(); x = ox + top[0] * w - 20; y = oy + top[1] * h;
+      } else {
+        g.strokeStyle = col; g.strokeRect(x, y, (b[2] - b[0]) * w, (b[3] - b[1]) * h);
+      }
+      var tw = g.measureText(label).width + 8;
+      x = Math.max(ox, Math.min(x, ox + w - tw));
+      g.fillStyle = col; g.fillRect(x, Math.max(oy, y - lh), tw, lh);
+      g.fillStyle = '#101317'; g.fillText(label, x + 4, Math.max(oy + fs, y - 5));
+    }
   }
 
   function attach(s) {
@@ -195,7 +224,7 @@
       show('Cannot reach the Pi, retrying', '', 'none', false);
       next();
     };
-    xhr.send(JSON.stringify({image: data}));
+    xhr.send(JSON.stringify({image: data, live: every < 1000}));
   }
 
   function start() {
@@ -220,6 +249,7 @@
   function stop() {
     running = false;
     clearTimeout(timer);
+    drawBoxes([]);
     if (stream) {
       var tracks = stream.getTracks ? stream.getTracks() : [];
       for (var i = 0; i < tracks.length; i++) { tracks[i].stop(); }
@@ -235,7 +265,8 @@
   el('toggle').onclick = function (e) { e.stopPropagation(); if (running) { stop(); } else { start(); } };
   el('every').onclick = function (e) {
     e.stopPropagation();
-    every = every === 1000 ? 2000 : (every === 2000 ? 4000 : 1000);
+    // Live: the next picture goes as soon as the last answer is back (about 3 a second with the Mac detector).
+    every = every === 1000 ? 2000 : (every === 2000 ? 4000 : (every === 4000 ? 100 : 1000));
     try { localStorage.setItem('eyeEvery', String(every)); } catch (err) {}
     everyLabel(); showControls();
   };
